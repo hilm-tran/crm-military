@@ -1,6 +1,7 @@
 "use client";
 
 import { PageHeader } from "@/components/PageHeader";
+import { ComboboxItem, useCombobox } from "@/hooks/use-combobox";
 import { useDebounce } from "@/hooks/use-debounce";
 import { LeaveApprovalConfig, useLeaveApprovalConfig } from "@/hooks/use-leave-approval-config";
 import {
@@ -32,22 +33,8 @@ import { Icon } from "@iconify/react";
 import { CalendarDate, parseDate } from "@internationalized/date";
 import { useCallback, useEffect, useState } from "react";
 
-// Danh sách chức vụ từ EMilitaryPosition (backend enum)
-const MILITARY_POSITIONS = [
-  { code: "TRUONG_TIEU_DOI", name: "Trưởng tiểu đội" },
-  { code: "TRUONG_TRUNG_DOI", name: "Trưởng trung đội" },
-  { code: "TRUONG_DAI_DOI", name: "Trưởng đại đội" },
-  { code: "TRUONG_TIEU_DOAN", name: "Trưởng tiểu đoàn" },
-  { code: "TRUONG_TRUNG_DOAN", name: "Trưởng trung đoàn" },
-  { code: "TRUONG_LU_DOAN", name: "Trưởng lữ đoàn" },
-  { code: "CHINH_TRI_VIEN", name: "Chính trị viên" },
-  { code: "TRUONG_PHONG", name: "Trưởng phòng" },
-  { code: "PHO_CHI_HUY", name: "Phó chỉ huy" },
-  { code: "CHI_HUY_TRUONG", name: "Chỉ huy trưởng" },
-];
-
-function positionLabel(code: string, positionName?: string) {
-  return positionName ?? MILITARY_POSITIONS.find((p) => p.code === code)?.name ?? code;
+function positionLabel(code: string, positions: ComboboxItem[], positionName?: string) {
+  return positionName ?? positions.find((p) => p.code === code)?.name ?? code;
 }
 
 function formatDate(iso: string) {
@@ -61,10 +48,11 @@ interface FormModalProps {
   isOpen: boolean;
   onOpenChange: () => void;
   editing: LeaveApprovalConfig | null;
+  positions: ComboboxItem[];
   onSuccess: () => void;
 }
 
-function ConfigFormModal({ isOpen, onOpenChange, editing, onSuccess }: FormModalProps) {
+function ConfigFormModal({ isOpen, onOpenChange, editing, positions, onSuccess }: FormModalProps) {
   const { createConfig, updateConfig } = useLeaveApprovalConfig();
   const [position, setPosition] = useState<Set<string>>(new Set());
   const [maxDays, setMaxDays] = useState(5);
@@ -125,7 +113,7 @@ function ConfigFormModal({ isOpen, onOpenChange, editing, onSuccess }: FormModal
                 isRequired
                 isDisabled={!!editing}
               >
-                {MILITARY_POSITIONS.map((p) => (
+                {positions.map((p) => (
                   <SelectItem key={p.code}>{p.name}</SelectItem>
                 ))}
               </Select>
@@ -179,10 +167,11 @@ interface DeleteModalProps {
   isOpen: boolean;
   onOpenChange: () => void;
   target: LeaveApprovalConfig | null;
+  positions: ComboboxItem[];
   onSuccess: () => void;
 }
 
-function DeleteModal({ isOpen, onOpenChange, target, onSuccess }: DeleteModalProps) {
+function DeleteModal({ isOpen, onOpenChange, target, positions, onSuccess }: DeleteModalProps) {
   const { deleteConfig } = useLeaveApprovalConfig();
   const [isDeleting, setIsDeleting] = useState(false);
 
@@ -206,7 +195,7 @@ function DeleteModal({ isOpen, onOpenChange, target, onSuccess }: DeleteModalPro
           <>
             <ModalHeader>Xóa cấu hình</ModalHeader>
             <ModalBody>
-              <p>Xóa cấu hình phê duyệt cho <strong>{positionLabel(target?.militaryPosition ?? "")}</strong>?</p>
+              <p>Xóa cấu hình phê duyệt cho <strong>{positionLabel(target?.militaryPosition ?? "", positions, target?.militaryPositionName)}</strong>?</p>
             </ModalBody>
             <ModalFooter>
               <Button variant="light" onPress={onClose}>Hủy</Button>
@@ -225,6 +214,8 @@ const PAGE_SIZE = 10;
 
 export default function LeaveApprovalConfigsPage() {
   const { getConfigs, toggleConfigActive } = useLeaveApprovalConfig();
+  const { getPositions } = useCombobox();
+  const [positions, setPositions] = useState<ComboboxItem[]>([]);
   const [configs, setConfigs] = useState<LeaveApprovalConfig[]>([]);
   const [totalPages, setTotalPages] = useState(1);
   const [page, setPage] = useState(1);
@@ -245,7 +236,7 @@ export default function LeaveApprovalConfigsPage() {
       const list: LeaveApprovalConfig[] = Array.isArray(raw) ? raw : raw?.content ?? [];
       const filtered = debouncedKeyword
         ? list.filter((c) =>
-            positionLabel(c.militaryPosition, c.militaryPositionName).toLowerCase().includes(debouncedKeyword.toLowerCase())
+            positionLabel(c.militaryPosition, positions, c.militaryPositionName).toLowerCase().includes(debouncedKeyword.toLowerCase())
           )
         : list;
       setTotalPages(Math.max(1, Math.ceil(filtered.length / PAGE_SIZE)));
@@ -255,8 +246,9 @@ export default function LeaveApprovalConfigsPage() {
     } finally {
       setIsLoading(false);
     }
-  }, [getConfigs, debouncedKeyword, page]);
+  }, [getConfigs, debouncedKeyword, page, positions]);
 
+  useEffect(() => { getPositions().then(setPositions); }, [getPositions]);
   useEffect(() => { setPage(1); }, [debouncedKeyword]);
   useEffect(() => { load(); }, [load]);
 
@@ -332,7 +324,7 @@ export default function LeaveApprovalConfigsPage() {
               : configs.map((c, i) => (
                   <TableRow key={c.id}>
                     <TableCell>{(page - 1) * PAGE_SIZE + i + 1}</TableCell>
-                    <TableCell className="font-medium">{positionLabel(c.militaryPosition, c.militaryPositionName)}</TableCell>
+                    <TableCell className="font-medium">{positionLabel(c.militaryPosition, positions, c.militaryPositionName)}</TableCell>
                     <TableCell>{c.maxApprovalDays} ngày</TableCell>
                     <TableCell>{formatDate(c.effectiveFrom)}</TableCell>
                     <TableCell>{formatDate(c.effectiveTo)}</TableCell>
@@ -373,7 +365,7 @@ export default function LeaveApprovalConfigsPage() {
             <Card key={c.id} className="p-4">
               <div className="flex items-start justify-between gap-3">
                 <p className="font-medium truncate">
-                  {positionLabel(c.militaryPosition, c.militaryPositionName)}
+                  {positionLabel(c.militaryPosition, positions, c.militaryPositionName)}
                 </p>
                 <Chip size="sm" color={c.active ? "success" : "default"} variant="flat">
                   {c.active ? "Đang áp dụng" : "Tạm dừng"}
@@ -406,12 +398,14 @@ export default function LeaveApprovalConfigsPage() {
         isOpen={formModal.isOpen}
         onOpenChange={formModal.onOpenChange}
         editing={editing}
+        positions={positions}
         onSuccess={load}
       />
       <DeleteModal
         isOpen={deleteModal.isOpen}
         onOpenChange={deleteModal.onOpenChange}
         target={deleting}
+        positions={positions}
         onSuccess={load}
       />
     </div>
