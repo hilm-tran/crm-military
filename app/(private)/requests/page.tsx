@@ -118,7 +118,7 @@ function CreateLeaveModal({ isOpen, onOpenChange, onSuccess }: CreateModalProps)
             <ModalBody className="gap-3">
               {/* en-GB: "dd/mm/yyyy, HH:mm:ss" (vi-VN would put the time before the date) */}
               <I18nProvider locale="en-GB">
-              <div className="flex flex-col gap-3">
+              <div className="flex flex-col sm:flex-row gap-3">
                 <DateInput
                   shouldForceLeadingZeros
                   granularity="second"
