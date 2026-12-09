@@ -14,99 +14,93 @@ import {
   YAxis,
 } from "recharts";
 
-import { useSoldier } from "@/hooks/use-soldier";
+import {
+  DashboardPeriod,
+  DashboardSummary,
+  GateTraffic,
+  useDashboard,
+} from "@/hooks/use-dashboard";
 import { useLeaveRequest } from "@/hooks/use-leave-request";
 
-interface DashboardStats {
-  totalSoldiers: number;
-  pendingLeaveRequests: number;
-}
-
-type Period = "nam" | "thang" | "tuan" | "ngay";
-
-const PERIOD_OPTIONS: { key: Period; label: string }[] = [
-  { key: "nam", label: "Theo năm" },
-  { key: "thang", label: "Theo tháng" },
-  { key: "tuan", label: "Theo tuần" },
-  { key: "ngay", label: "Theo ngày" },
+const PERIOD_OPTIONS: { key: DashboardPeriod; label: string }[] = [
+  { key: "YEAR", label: "Năm nay" },
+  { key: "MONTH", label: "Tháng này" },
+  { key: "WEEK", label: "Tuần này" },
+  { key: "DAY", label: "Hôm nay" },
 ];
 
-// TODO: replace with real backend statistics endpoint (số lượt ra/vào theo đơn vị).
-// Mock data — dựng UI trước, chờ BE bổ sung API.
-const MOCK_CHART: Record<Period, { unit: string; ra: number; vao: number }[]> =
-  {
-    nam: [
-      { unit: "Tiểu đoàn 1", ra: 1240, vao: 1198 },
-      { unit: "Tiểu đoàn 2", ra: 980, vao: 951 },
-      { unit: "Tiểu đoàn 3", ra: 1105, vao: 1080 },
-      { unit: "Tiểu đoàn 4", ra: 720, vao: 705 },
-    ],
-    thang: [
-      { unit: "Tiểu đoàn 1", ra: 118, vao: 112 },
-      { unit: "Tiểu đoàn 2", ra: 92, vao: 88 },
-      { unit: "Tiểu đoàn 3", ra: 104, vao: 99 },
-      { unit: "Tiểu đoàn 4", ra: 67, vao: 64 },
-    ],
-    tuan: [
-      { unit: "Tiểu đoàn 1", ra: 32, vao: 30 },
-      { unit: "Tiểu đoàn 2", ra: 24, vao: 22 },
-      { unit: "Tiểu đoàn 3", ra: 28, vao: 27 },
-      { unit: "Tiểu đoàn 4", ra: 15, vao: 15 },
-    ],
-    ngay: [
-      { unit: "Tiểu đoàn 1", ra: 6, vao: 5 },
-      { unit: "Tiểu đoàn 2", ra: 4, vao: 4 },
-      { unit: "Tiểu đoàn 3", ra: 5, vao: 5 },
-      { unit: "Tiểu đoàn 4", ra: 3, vao: 3 },
-    ],
-  };
-
 export default function DashboardPage() {
-  const { getSoldiers } = useSoldier();
+  const { getSummary, getGateTraffic } = useDashboard();
   const { getPendingLeaveRequests } = useLeaveRequest();
-  const [stats, setStats] = useState<DashboardStats>({
-    totalSoldiers: 0,
-    pendingLeaveRequests: 0,
-  });
+
+  const [summary, setSummary] = useState<DashboardSummary | null>(null);
+  const [pendingLeaveRequests, setPendingLeaveRequests] = useState(0);
+  const [traffic, setTraffic] = useState<GateTraffic | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [period, setPeriod] = useState<Period>("thang");
+  const [isChartLoading, setIsChartLoading] = useState(true);
+  const [period, setPeriod] = useState<DashboardPeriod>("MONTH");
 
   useEffect(() => {
-    const fetchStats = async () => {
-      try {
-        setIsLoading(true);
-        const [soldiersRes, pendingRes] = await Promise.allSettled([
-          getSoldiers({ page: 0, size: 1 }),
-          getPendingLeaveRequests(),
-        ]);
+    let cancelled = false;
 
-        const totalSoldiers =
-          soldiersRes.status === "fulfilled"
-            ? (soldiersRes.value?.data?.totalElements ?? 0)
-            : 0;
+    (async () => {
+      setIsLoading(true);
+      const [summaryRes, pendingRes] = await Promise.allSettled([
+        getSummary(),
+        getPendingLeaveRequests(),
+      ]);
 
-        const pendingLeaveRequests =
-          pendingRes.status === "fulfilled"
-            ? ((pendingRes.value as any)?.data?.totalElements ?? 0)
-            : 0;
-
-        setStats({ totalSoldiers, pendingLeaveRequests });
-      } catch (error) {
-        console.error("Failed to fetch dashboard stats:", error);
-      } finally {
-        setIsLoading(false);
+      if (cancelled) return;
+      if (summaryRes.status === "fulfilled") setSummary(summaryRes.value);
+      else
+        console.error("Failed to fetch dashboard summary:", summaryRes.reason);
+      if (pendingRes.status === "fulfilled") {
+        setPendingLeaveRequests(
+          (pendingRes.value as any)?.data?.totalElements ?? 0,
+        );
       }
+      setIsLoading(false);
+    })();
+
+    return () => {
+      cancelled = true;
     };
+  }, [getSummary, getPendingLeaveRequests]);
 
-    fetchStats();
-  }, [getSoldiers, getPendingLeaveRequests]);
+  useEffect(() => {
+    let cancelled = false;
 
-  // TODO: số trong/ngoài doanh trại nên lấy từ endpoint thống kê của BE.
-  // Tạm thời: mock — mặc định toàn bộ đang trong doanh trại.
-  const outBarracks = 0;
-  const inBarracks = Math.max(stats.totalSoldiers - outBarracks, 0);
+    setIsChartLoading(true);
+    getGateTraffic(period)
+      .then((res) => {
+        if (!cancelled) setTraffic(res);
+      })
+      .catch((error) => {
+        console.error("Failed to fetch gate traffic:", error);
+        if (!cancelled) setTraffic(null);
+      })
+      .finally(() => {
+        if (!cancelled) setIsChartLoading(false);
+      });
 
-  const chartData = useMemo(() => MOCK_CHART[period], [period]);
+    return () => {
+      cancelled = true;
+    };
+  }, [getGateTraffic, period]);
+
+  const totalSoldiers = summary?.totalPersonnel ?? 0;
+  const inBarracks = summary?.inUnitCount ?? 0;
+  const outBarracks = summary?.outUnitCount ?? 0;
+
+  const chartData = useMemo(
+    () =>
+      (traffic?.items ?? []).map((item) => ({
+        unit: item.unitName || item.unitCode,
+        ra: item.outCount,
+        vao: item.inCount,
+      })),
+    [traffic],
+  );
 
   const StatCard = ({
     label,
@@ -162,7 +156,7 @@ export default function DashboardPage() {
           description="Tổng số quân nhân trong hệ thống"
           icon="mdi:shield-account-outline"
           label="Tổng quân nhân"
-          value={stats.totalSoldiers}
+          value={totalSoldiers}
         />
 
         {/* Card trong/ngoài doanh trại */}
@@ -202,7 +196,7 @@ export default function DashboardPage() {
           description="Số yêu cầu nghỉ phép đang chờ bạn xử lý"
           icon="mdi:file-clock-outline"
           label="Yêu cầu chờ duyệt"
-          value={stats.pendingLeaveRequests}
+          value={pendingLeaveRequests}
         />
       </div>
 
@@ -214,7 +208,9 @@ export default function DashboardPage() {
               Thống kê số lượt ra vào
             </h2>
             <p className="text-xs text-default-400">
-              Số liệu mô phỏng theo đơn vị
+              Lượt quân nhân ra/vào cổng đã được chấp thuận, theo đơn vị
+              {traffic &&
+                ` · Tổng: ${traffic.totalOut} lượt ra, ${traffic.totalIn} lượt vào`}
             </p>
           </div>
           <Select
@@ -224,7 +220,7 @@ export default function DashboardPage() {
             size="sm"
             variant="bordered"
             onSelectionChange={(keys) =>
-              setPeriod((Array.from(keys)[0] as Period) ?? "thang")
+              setPeriod((Array.from(keys)[0] as DashboardPeriod) ?? "MONTH")
             }
           >
             {PERIOD_OPTIONS.map((opt) => (
@@ -234,27 +230,36 @@ export default function DashboardPage() {
         </div>
 
         <div className="h-80 w-full">
-          <ResponsiveContainer height="100%" width="100%">
-            <BarChart data={chartData}>
-              <CartesianGrid strokeDasharray="3 3" vertical={false} />
-              <XAxis dataKey="unit" fontSize={12} />
-              <YAxis allowDecimals={false} fontSize={12} />
-              <Tooltip />
-              <Legend />
-              <Bar
-                dataKey="ra"
-                fill="#f59e0b"
-                name="Lượt ra"
-                radius={[4, 4, 0, 0]}
-              />
-              <Bar
-                dataKey="vao"
-                fill="#16a34a"
-                name="Lượt vào"
-                radius={[4, 4, 0, 0]}
-              />
-            </BarChart>
-          </ResponsiveContainer>
+          {isChartLoading ? (
+            <Skeleton className="h-full w-full rounded-lg" />
+          ) : chartData.length === 0 ? (
+            <div className="flex h-full flex-col items-center justify-center gap-2 text-default-400">
+              <Icon className="text-4xl" icon="mdi:chart-bar" />
+              <p className="text-sm">Chưa có lượt ra/vào trong khoảng này</p>
+            </div>
+          ) : (
+            <ResponsiveContainer height="100%" width="100%">
+              <BarChart data={chartData}>
+                <CartesianGrid strokeDasharray="3 3" vertical={false} />
+                <XAxis dataKey="unit" fontSize={12} />
+                <YAxis allowDecimals={false} fontSize={12} />
+                <Tooltip />
+                <Legend />
+                <Bar
+                  dataKey="ra"
+                  fill="#f59e0b"
+                  name="Lượt ra"
+                  radius={[4, 4, 0, 0]}
+                />
+                <Bar
+                  dataKey="vao"
+                  fill="#16a34a"
+                  name="Lượt vào"
+                  radius={[4, 4, 0, 0]}
+                />
+              </BarChart>
+            </ResponsiveContainer>
+          )}
         </div>
       </Card>
     </div>
