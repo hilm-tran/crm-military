@@ -110,7 +110,7 @@ function CreateLeaveModal({ isOpen, onOpenChange, onSuccess }: CreateModalProps)
   };
 
   return (
-    <Modal isOpen={isOpen} onOpenChange={onOpenChange} size="lg">
+    <Modal isOpen={isOpen} onOpenChange={onOpenChange} size="2xl">
       <ModalContent>
         {(onClose) => (
           <>
