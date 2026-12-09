@@ -7,7 +7,7 @@ import { Soldier } from "@/hooks/use-soldier";
 export interface LeaveRequestHistory {
   id: string;
   round: string;
-  status: "TRINH" | "CHUA_XU_LY" | "DA_DUYET" | "TU_CHOI" | "TRA_VE";
+  status: "MO_YEU_CAU" | "TRINH" | "CHUA_XU_LY" | "DA_TIEP_NHAN" | "DA_DUYET" | "TU_CHOI" | "TRA_VE";
   assignee: string;
   order: number;
   reason?: string;

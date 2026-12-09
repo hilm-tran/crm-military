@@ -39,8 +39,10 @@ import { formatDateTime } from "@/lib/date";
 // ─── Status helpers ──────────────────────────────────────────────────────────
 
 const STATUS_LABEL: Record<string, string> = {
+  MO_YEU_CAU: "Đang bổ sung",
   TRINH: "Đã trình",
   CHUA_XU_LY: "Chờ xử lý",
+  DA_TIEP_NHAN: "Đã tiếp nhận",
   DA_DUYET: "Đã duyệt",
   TU_CHOI: "Từ chối",
   TRA_VE: "Trả lại",
@@ -50,8 +52,10 @@ const STATUS_COLOR: Record<
   string,
   "default" | "primary" | "success" | "warning" | "danger"
 > = {
+  MO_YEU_CAU: "default",
   TRINH: "primary",
   CHUA_XU_LY: "warning",
+  DA_TIEP_NHAN: "primary",
   DA_DUYET: "success",
   TU_CHOI: "danger",
   TRA_VE: "danger",
@@ -673,7 +677,7 @@ export default function RequestPage() {
       <Button size="sm" variant="flat" onPress={() => openDetail(req)}>
         Chi tiết
       </Button>
-      {req.status === "TRA_VE" && (
+      {(req.status === "TRA_VE" || req.status === "MO_YEU_CAU") && (
         <Button
           size="sm"
           color="primary"
