@@ -10,7 +10,7 @@ import {
   Button,
   Card,
   Chip,
-  DateInput,
+  DatePicker,
   Input,
   Modal,
   ModalBody,
@@ -119,8 +119,9 @@ function CreateLeaveModal({ isOpen, onOpenChange, onSuccess }: CreateModalProps)
               {/* en-GB: "dd/mm/yyyy, HH:mm:ss" (vi-VN would put the time before the date) */}
               <I18nProvider locale="en-GB">
               <div className="flex flex-col sm:flex-row gap-3">
-                <DateInput
+                <DatePicker
                   shouldForceLeadingZeros
+                  showMonthAndYearPickers
                   granularity="second"
                   hourCycle={24}
                   label="Thời gian bắt đầu"
@@ -128,8 +129,9 @@ function CreateLeaveModal({ isOpen, onOpenChange, onSuccess }: CreateModalProps)
                   onChange={setLeaveFrom}
                   isRequired
                 />
-                <DateInput
+                <DatePicker
                   shouldForceLeadingZeros
+                  showMonthAndYearPickers
                   granularity="second"
                   hourCycle={24}
                   label="Thời gian kết thúc"

@@ -8,7 +8,7 @@ import {
   Button,
   Card,
   Chip,
-  DateInput,
+  DatePicker,
   Input,
   Modal,
   ModalBody,
@@ -121,15 +121,17 @@ function ConfigFormModal({ isOpen, onOpenChange, editing, positions, onSuccess }
                 isRequired
               />
               <div className="flex flex-col sm:flex-row gap-3">
-                <DateInput
+                <DatePicker
                   shouldForceLeadingZeros
+                  showMonthAndYearPickers
                   label="Hiệu lực từ"
                   value={effectiveFrom}
                   onChange={setEffectiveFrom}
                   isRequired
                 />
-                <DateInput
+                <DatePicker
                   shouldForceLeadingZeros
+                  showMonthAndYearPickers
                   label="Hiệu lực đến"
                   value={effectiveTo}
                   onChange={setEffectiveTo}
