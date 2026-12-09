@@ -22,10 +22,10 @@ const PAGE_TITLES: Record<string, string> = {
 };
 
 const ROLE_LABEL: Record<string, { label: string; color: "primary" | "warning" | "success" | "default" }> = {
-  ROLE_SYSTEM_ADMIN: { label: "System Admin", color: "primary" },
+  ROLE_SYSTEM_ADMIN: { label: "Quản trị hệ thống", color: "primary" },
   ROLE_ADMIN_UNIT: { label: "Quản lý đơn vị", color: "success" },
   ROLE_USER: { label: "Quân nhân", color: "default" },
-  ROLE_MODERATOR: { label: "Moderator", color: "default" },
+  ROLE_MODERATOR: { label: "Kiểm soát viên", color: "warning" },
 };
 
 function getSession() {

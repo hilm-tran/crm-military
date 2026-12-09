@@ -4,6 +4,15 @@ import { useCallback, useMemo } from "react";
 import { apiClient } from "@/lib/api-client";
 import { Soldier } from "@/hooks/use-soldier";
 
+export interface LeaveApprovalCapability {
+  canApprove: boolean;
+  leaveRequestId?: number | string;
+  militaryPosition?: string;
+  maxApprovalDays?: number;
+  requestedDays?: number;
+  reason?: string;
+}
+
 export interface LeaveRequestHistory {
   id: string;
   round: string;
@@ -112,6 +121,17 @@ export const useLeaveRequest = () => {
       });
       throw error;
     }
+  }, []);
+
+  // Whether the current user may approve this request themselves, or must
+  // forward it ("Trình tiếp") because it exceeds their approval-day limit.
+  // Silent on failure: callers fall back to showing every action.
+  const getApprovalCapability = useCallback(async (leaveRequestId: string) => {
+    const res = await apiClient.get<LeaveApprovalCapability>(
+      `/api/leave-requests/approval-capability?leaveRequestId=${encodeURIComponent(leaveRequestId)}`,
+    );
+
+    return ((res as any)?.data ?? res) as LeaveApprovalCapability;
   }, []);
 
   const getLeaveRequestById = useCallback(async (id: string) => {
@@ -340,6 +360,7 @@ export const useLeaveRequest = () => {
       getMyLeaveRequests,
       getPendingLeaveRequests,
       getLeaveRequestById,
+      getApprovalCapability,
       getLeaveRequestHistories,
       acceptLeaveRequest,
       approveLeaveRequest,
@@ -354,6 +375,7 @@ export const useLeaveRequest = () => {
       getMyLeaveRequests,
       getPendingLeaveRequests,
       getLeaveRequestById,
+      getApprovalCapability,
       getLeaveRequestHistories,
       acceptLeaveRequest,
       approveLeaveRequest,

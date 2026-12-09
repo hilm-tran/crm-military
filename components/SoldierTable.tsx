@@ -41,6 +41,11 @@ const MANAGE_ROLES = [
   "ROLE_ADMIN_UNIT",
 ];
 
+const QR_SOURCE_LABEL: Record<string, string> = {
+  SYSTEM: "Hệ thống tự tạo",
+  EXTERNAL: "Nhập từ bên ngoài",
+};
+
 const PresenceChip = ({ status }: { status?: Soldier["presenceStatus"] }) =>
   status === "NGOAI_DON_VI" ? (
     <Chip color="warning" size="sm" variant="flat">
@@ -518,6 +523,12 @@ export const SoldierTable = () => {
                 <p className="text-xs text-default-400 font-mono text-center">
                   {qrSoldier?.code}
                 </p>
+                {qrSoldier?.qrSource && (
+                  <p className="text-xs text-default-500">
+                    Nguồn mã QR:{" "}
+                    {QR_SOURCE_LABEL[qrSoldier.qrSource] ?? qrSoldier.qrSource}
+                  </p>
+                )}
                 <a
                   className="text-sm text-primary-600 hover:underline"
                   download={`qr-${qrSoldier?.code}.png`}

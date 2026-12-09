@@ -2,6 +2,7 @@
 
 import { PageHeader } from "@/components/PageHeader";
 import {
+  LeaveApprovalCapability,
   LeaveRequest,
   LeaveRequestHistory,
   useLeaveRequest,
@@ -445,6 +446,7 @@ export default function RequestPage() {
   const {
     getMyLeaveRequests,
     getPendingLeaveRequests,
+    getApprovalCapability,
     acceptLeaveRequest,
     resubmitLeaveRequest,
     supplementLeaveRequest,
@@ -454,6 +456,10 @@ export default function RequestPage() {
   const [tab, setTab] = useState<"my" | "pending">("pending");
   const [myRequests, setMyRequests] = useState<LeaveRequest[]>([]);
   const [pendingRequests, setPendingRequests] = useState<LeaveRequest[]>([]);
+  // leaveRequestId -> capability; missing entry = unknown (show all actions)
+  const [capabilities, setCapabilities] = useState<
+    Record<string, LeaveApprovalCapability>
+  >({});
   const [isLoading, setIsLoading] = useState(true);
   const [selectedRequest, setSelectedRequest] = useState<LeaveRequest | null>(null);
   const [actionTargetId, setActionTargetId] = useState<string | null>(null);
@@ -486,6 +492,29 @@ export default function RequestPage() {
   useEffect(() => {
     loadData();
   }, [loadData]);
+
+  // One request at a time: parallel calls would each spin up a cold Lambda.
+  useEffect(() => {
+    let cancelled = false;
+
+    (async () => {
+      const next: Record<string, LeaveApprovalCapability> = {};
+
+      for (const req of pendingRequests) {
+        try {
+          next[req.id] = await getApprovalCapability(String(req.id));
+        } catch {
+          // unknown -> keep every action visible
+        }
+        if (cancelled) return;
+      }
+      setCapabilities(next);
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [pendingRequests, getApprovalCapability]);
 
   const openDetail = (req: LeaveRequest) => {
     setSelectedRequest(req);
@@ -558,14 +587,16 @@ export default function RequestPage() {
       >
         Tiếp nhận
       </Button>
-      <Button
-        size="sm"
-        color="success"
-        variant="flat"
-        onPress={() => openApprove(req.id)}
-      >
-        Duyệt
-      </Button>
+      {capabilities[req.id]?.canApprove !== false && (
+        <Button
+          size="sm"
+          color="success"
+          variant="flat"
+          onPress={() => openApprove(req.id)}
+        >
+          Duyệt
+        </Button>
+      )}
       <Button
         size="sm"
         color="danger"
@@ -577,11 +608,18 @@ export default function RequestPage() {
       <Button
         size="sm"
         color="warning"
-        variant="flat"
+        variant={capabilities[req.id]?.canApprove === false ? "solid" : "flat"}
         onPress={() => handleSubmitNext(req.id)}
       >
         Trình tiếp
       </Button>
+      {capabilities[req.id]?.canApprove === false && (
+        <p className="basis-full text-xs text-warning-600">
+          {capabilities[req.id]?.maxApprovalDays
+            ? `Vượt hạn mức duyệt (${capabilities[req.id]?.requestedDays}/${capabilities[req.id]?.maxApprovalDays} ngày) — cần trình cấp trên`
+            : capabilities[req.id]?.reason || "Thuộc thẩm quyền cấp trên — cần trình tiếp"}
+        </p>
+      )}
     </div>
   );
 
