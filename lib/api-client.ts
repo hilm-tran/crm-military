@@ -16,6 +16,20 @@ function redirectToLogin() {
   window.location.href = `/login?redirect=${redirect}`;
 }
 
+// BE errors look like { httpStatus, data: { code, description } }; fall back to
+// other common shapes so the toast always shows the server's own message.
+function extractErrorMessage(errorData: any, status: number): string {
+  const msg =
+    errorData?.data?.description ??
+    errorData?.description ??
+    errorData?.message ??
+    (typeof errorData?.data === "string" ? errorData.data : undefined);
+
+  return typeof msg === "string" && msg.trim()
+    ? msg
+    : `Yêu cầu thất bại (mã ${status})`;
+}
+
 export const apiClient = {
   fetch: async <T = any>(
     path: string,
@@ -56,7 +70,8 @@ export const apiClient = {
 
     if (!response.ok) {
       const errorData = await response.json().catch(() => ({}));
-      throw new Error(errorData.message || "API request failed");
+
+      throw new Error(extractErrorMessage(errorData, response.status));
     }
 
     return response.json();
