@@ -33,6 +33,7 @@ import {
 import { CalendarDate, parseDate } from "@internationalized/date";
 import { Icon } from "@iconify/react";
 import { useCallback, useEffect, useState } from "react";
+import { formatDate, formatDateTime } from "@/lib/date";
 
 // ─── Status helpers ──────────────────────────────────────────────────────────
 
@@ -65,11 +66,6 @@ function StatusChip({ status }: { status: string }) {
       {STATUS_LABEL[status] ?? status}
     </Chip>
   );
-}
-
-function formatDate(iso: string) {
-  if (!iso) return "—";
-  return new Date(iso).toLocaleDateString("vi-VN");
 }
 
 // ─── Create modal ────────────────────────────────────────────────────────────
@@ -120,12 +116,14 @@ function CreateLeaveModal({ isOpen, onOpenChange, onSuccess }: CreateModalProps)
             <ModalBody className="gap-3">
               <div className="flex flex-col sm:flex-row gap-3">
                 <DateInput
+                  shouldForceLeadingZeros
                   label="Ngày bắt đầu"
                   value={leaveFrom}
                   onChange={setLeaveFrom}
                   isRequired
                 />
                 <DateInput
+                  shouldForceLeadingZeros
                   label="Ngày kết thúc"
                   value={leaveTo}
                   onChange={setLeaveTo}
@@ -385,7 +383,7 @@ function DetailModal({ isOpen, onOpenChange, request }: DetailModalProps) {
                           )}
                           {h.createdAt && (
                             <p className="text-default-400 text-xs mt-1">
-                              {new Date(h.createdAt).toLocaleString("vi-VN")}
+                              {formatDateTime(h.createdAt)}
                             </p>
                           )}
                         </div>

@@ -21,6 +21,7 @@ import { useCallback, useEffect, useState } from "react";
 import { QRScanLog, useQRScan } from "@/hooks/use-qr-scan";
 import { resolveImageUrl } from "@/lib/image-url";
 import { PageHeader } from "@/components/PageHeader";
+import { formatDateTime } from "@/lib/date";
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -67,12 +68,6 @@ const SCAN_TYPE_OPTIONS = [
   { key: "MILITARY", label: "Quân nhân" },
   { key: "CITIZEN", label: "Người dân" },
 ];
-
-function formatDateTime(iso?: string) {
-  if (!iso) return "—";
-
-  return new Date(iso).toLocaleString("vi-VN");
-}
 
 function subjectName(log: QRScanLog) {
   return log.militaryPersonnelFullName ?? log.citizenName ?? "—";

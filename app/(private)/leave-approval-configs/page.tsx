@@ -32,14 +32,10 @@ import {
 import { Icon } from "@iconify/react";
 import { CalendarDate, parseDate } from "@internationalized/date";
 import { useCallback, useEffect, useState } from "react";
+import { formatDate } from "@/lib/date";
 
 function positionLabel(code: string, positions: ComboboxItem[], positionName?: string) {
   return positionName ?? positions.find((p) => p.code === code)?.name ?? code;
-}
-
-function formatDate(iso: string) {
-  if (!iso) return "—";
-  return new Date(iso).toLocaleDateString("vi-VN");
 }
 
 // ─── Form modal ───────────────────────────────────────────────────────────────
@@ -126,12 +122,14 @@ function ConfigFormModal({ isOpen, onOpenChange, editing, positions, onSuccess }
               />
               <div className="flex flex-col sm:flex-row gap-3">
                 <DateInput
+                  shouldForceLeadingZeros
                   label="Hiệu lực từ"
                   value={effectiveFrom}
                   onChange={setEffectiveFrom}
                   isRequired
                 />
                 <DateInput
+                  shouldForceLeadingZeros
                   label="Hiệu lực đến"
                   value={effectiveTo}
                   onChange={setEffectiveTo}
