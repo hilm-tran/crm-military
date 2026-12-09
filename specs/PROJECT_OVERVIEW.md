@@ -10,7 +10,7 @@
 
 ### 🎯 Mục Đích Chính
 
-Quản lý nhân sự quân đội, kiểm soát ra vào cổng bằng QR, và xử lý luồng duyệt nghỉ phép theo phân cấp.
+Quản lý nhân sự quân đội, kiểm soát ra vào cổng bằng QR, và xử lý luồng duyệt giấy ra vào theo phân cấp.
 
 ---
 
@@ -49,6 +49,9 @@ Quản lý nhân sự quân đội, kiểm soát ra vào cổng bằng QR, và x
   - 📊 Tổng quân nhân
   - 🟢 Số người trong doanh trại
   - 🔴 Số người đã ra
+  - 📄 Giấy phép đang chờ bạn xử lý
+- Biểu đồ số lượt ra/vào theo đơn vị (Hôm nay / Tuần này / Tháng này / Năm nay)
+- Dữ liệu thật từ `GET /api/dashboard/summary` và `GET /api/dashboard/gate-traffic?period=` (cập nhật 2026-12-09, không còn mock)
 
 ### 3️⃣ Danh Sách Quân Nhân
 
@@ -72,7 +75,7 @@ Quản lý nhân sự quân đội, kiểm soát ra vào cổng bằng QR, và x
   - Username, Email, Password
   - Họ tên, Cấp bậc, Đơn vị, Chức vụ
   - Upload ảnh
-  - **Phương tiện (tuỳ chọn)**: switch bật/tắt section — Loại xe (Ô tô/Xe máy/Khác), Hãng, Dòng, Biển số, ảnh xe (≤10). Tạo cùng lúc với quân nhân.
+  - **Phương tiện (tuỳ chọn)**: switch bật/tắt section — Loại xe (Ô tô/Xe máy/Xe điện/Khác), Hãng, Dòng, Biển số, ảnh xe (≤10). Tạo cùng lúc với quân nhân.
 - Backend tự sinh:
   - **Code**: `VN_HCMC_SOLDIER_CAPTAIN_0001`
   - **QR**: Mã QR để scan tại cổng
@@ -90,7 +93,8 @@ Quản lý nhân sự quân đội, kiểm soát ra vào cổng bằng QR, và x
   - **Máy quét đầu đọc (barcode/QR)** — ô nhập tự focus, máy quét "gõ" dữ liệu + Enter → xử lý (phù hợp trực ban tại cổng).
   - **Camera** (`html5-qrcode`) — giải mã QR trực tiếp trong trình duyệt (nên dùng cho thẻ CCCD để tên tiếng Việt đúng).
 - Nhận cả **JSON** (quân nhân/công dân) và **CCCD dạng `số|...`** (tự tách 7 trường), tự **khôi phục chữ số** bị lệch Option+số → gọi `POST /api/qr-scan-logs/scan`.
-- Với người dân: admin Duyệt/Từ chối ngay trên trang.
+- Kết quả quét hiện dải **chiều VÀO/RA**. Với quân nhân hiện thêm ảnh chân dung và **phương tiện kèm ảnh xe** (bấm để xem ảnh lớn).
+- Với người dân (CCCD): mặc định đang ở ngoài → lần quét đầu là xin **VÀO**; nếu lượt đã duyệt gần nhất của cùng số CCCD là VÀO thì lượt này là **RA**. Admin bấm **Cho vào / Cho ra** hoặc **Từ chối** ngay trên trang.
 - ⚠️ Hạn chế: máy quét USB (HID keyboard) có thể làm **hỏng dấu tiếng Việt** ở tên/địa chỉ CCCD — số thì luôn đúng; muốn tên đúng dùng camera hoặc máy quét đặt US-keyboard + UTF-8.
 
 ### 4️⃣d Cấu Hình Hệ Thống
@@ -98,7 +102,7 @@ Quản lý nhân sự quân đội, kiểm soát ra vào cổng bằng QR, và x
 - `/units` — Đơn vị (CRUD + logo)
 - `/submission-groups` — Nhóm trình (thành viên)
 - `/submission-flows` — Luồng trình (thứ tự nhóm duyệt)
-- `/leave-approval-configs` — Cấu hình phê duyệt nghỉ phép theo chức vụ
+- `/leave-approval-configs` — Cấu hình phê duyệt giấy ra vào theo chức vụ (số ngày ra ngoài tối đa)
 
 ### 5️⃣ Lịch Sử Ra Vào
 
@@ -108,46 +112,48 @@ Quản lý nhân sự quân đội, kiểm soát ra vào cổng bằng QR, và x
   - Giờ vào / Giờ ra
   - Trạng thái
 
-### 6️⃣ Duyệt Yêu Cầu (Leave Request Management)
+### 6️⃣ Giấy Ra Vào (Leave Request Management)
 
-- Bảng danh sách đơn nghỉ phép chờ duyệt:
-  - Người tạo, Thời gian nghỉ, Số lần được ra
-  - Actions: **Duyệt** / **Trả về** / **Trình cấp cao hơn**
+- Trang `/requests` "Quản lý giấy ra vào", nút **Tạo**: nhập **thời gian bắt đầu / kết thúc** có giờ:phút:giây (`dd/mm/yyyy, HH:mm:ss`, chọn qua lịch popover), số lần được ra, lý do.
+- Tab "Chờ tôi duyệt" và "Giấy phép của tôi":
+  - Người tạo, Thời gian, Số lần được ra, Vòng (hiển thị số nguyên, `1.0002` → `1`)
+  - Actions: **Duyệt** / **Trả lại** / **Trình cấp cao hơn**; người tạo có **Trình lại** (khi `TRA_VE` hoặc `MO_YEU_CAU`) và **Bổ sung** (khi `DA_DUYET`)
+- Trạng thái: Đang bổ sung (`MO_YEU_CAU`), Đã trình, Chờ xử lý, Đã tiếp nhận (`DA_TIEP_NHAN`), Đã duyệt, Trả lại (`TRA_VE`)
 - Luồng xử lý:
   - Round 1.0001: Người tạo trình
   - Round 1.0002: Cấp duyệt nhận & xử lý
-  - Nếu bị trả về → Người tạo chỉnh sửa & trình lại
+  - Nếu bị trả lại → Người tạo chỉnh sửa & trình lại
   - Nếu đã duyệt mà cần bổ sung → Tăng major round (2.0001, 3.0001, v.v.)
 
 ---
 
 ## 🔄 Quy Trình Nghiệp Vụ Chính
 
-### Kịch Bản 1: Quân Nhân Xin Nghỉ Phép
+### Kịch Bản 1: Quân Nhân Xin Giấy Ra Vào
 
-**Bước 1: Tạo Đơn**
+**Bước 1: Tạo Giấy Ra Vào**
 
 ```
-1. Quân nhân (ROLE_USER) tạo đơn:
-   ├─ Chọn ngày từ - đến
+1. Quân nhân (ROLE_USER) tạo giấy ra vào:
+   ├─ Chọn thời gian bắt đầu - kết thúc (ngày + giờ:phút:giây)
    ├─ Nhập số lần được phép ra (ví dụ: 3 lần)
    ├─ Trình lên cấp duyệt (Round 1.0001)
    └─ Hệ thống tự động tạo Round 1.0002 cho cấp tiếp theo
 ```
 
-**Bước 2: Duyệt Đơn**
+**Bước 2: Duyệt Giấy Phép**
 
 ```
 2. Cấp duyệt (ADMIN_UNIT/ADMIN_REGION):
    ├─ Nhận yêu cầu
    ├─ Chọn: Tiếp nhận → Duyệt → Trình cấp cao hơn
-   └─ Nếu không được (trả về + lý do)
+   └─ Nếu không được (trả lại + lý do)
 ```
 
-**Bước 3: Người Tạo Nhận Trả Về**
+**Bước 3: Người Tạo Nhận Trả Lại**
 
 ```
-3. Người tạo nhận được đơn bị trả về:
+3. Người tạo nhận được giấy phép bị trả lại:
    ├─ Sửa đổi & Trình lại (resubmit)
    └─ Đi lại luồng từ đầu
 ```
@@ -156,8 +162,9 @@ Quản lý nhân sự quân đội, kiểm soát ra vào cổng bằng QR, và x
 
 ```
 4. Khi đã DUYỆT nhưng cần bổ sung:
-   ├─ Click "Bổ sung" (supplement)
+   ├─ Click "Bổ sung" (supplement) → trạng thái MO_YEU_CAU ("Đang bổ sung")
    ├─ Hệ thống tăng major round (2.0001)
+   ├─ Sửa & bấm "Trình lại"
    └─ Đi duyệt lại từ đầu
 ```
 
@@ -171,7 +178,8 @@ Quản lý nhân sự quân đội, kiểm soát ra vào cổng bằng QR, và x
 1. Quân nhân quét QR tại cổng:
    ├─ Frontend quét → gửi `/api/qr-scan-logs/scan`
    └─ Backend kiểm tra:
-      ├─ ✅ Có đơn đã duyệt + ngày hợp lệ + usedOutCount < allowedOutCount
+      ├─ Đang ở ngoài (NGOAI_DON_VI) → chiều VAO, luôn DONG_Y
+      ├─ ✅ Có giấy đã duyệt + giờ hiện tại (giờ VN) nằm trong [leaveFrom, leaveTo] + usedOutCount < allowedOutCount
       │   └─ → Trạng thái DONG_Y, tăng usedOutCount
       └─ ❌ Không thỏa điều kiện
           └─ → Trạng thái TU_CHOI
@@ -181,8 +189,9 @@ Quản lý nhân sự quân đội, kiểm soát ra vào cổng bằng QR, và x
 
 ```
 2. Nếu là người dân (không phải quân nhân):
-   ├─ Quét QR → Trạng thái DANG_XU_LY
-   ├─ Admin nhấn Duyệt/Từ chối → DONG_Y / TU_CHOI
+   ├─ Quét CCCD → Trạng thái DANG_XU_LY, chiều VAO (mặc định ở ngoài)
+   │   hoặc RA nếu lượt đã duyệt gần nhất của cùng số CCCD là VAO
+   ├─ Admin nhấn Cho vào/Cho ra hoặc Từ chối → DONG_Y / TU_CHOI
    └─ Log được lưu để audit
 ```
 
@@ -209,9 +218,9 @@ Quản lý nhân sự quân đội, kiểm soát ra vào cổng bằng QR, và x
 ├─ submission_groups          → Nhóm trình duyệt (users list)
 ├─ submission_flows           → Luồng trình (orderNo, groupId)
 
-🏖️ Nghỉ Phép:
+🏖️ Giấy Ra Vào:
 ├─ leave_approval_configs     → Cấu hình ai được duyệt bao nhiêu ngày
-├─ leave_requests             → Đơn nghỉ phép
+├─ leave_requests             → Giấy ra vào (leaveFrom/leaveTo: ISO date-time, giờ VN)
 ├─ leave_request_histories    → Chi tiết từng round duyệt
 
 🚪 Cổng Ra Vào:
@@ -235,8 +244,8 @@ Quản lý nhân sự quân đội, kiểm soát ra vào cổng bằng QR, và x
 | - Tạo quân khu     | ✅               | ❌               | ❌             | ❌                   |
 | - Tạo đơn vị       | ✅               | ✅               | ❌             | ❌                   |
 | **Duyệt**          |                  |                  |                |                      |
-| - Duyệt đơn        | ✅               | ✅ (own region)  | ✅ (own unit)  | ❌                   |
-| - Tạo đơn của mình | ✅               | ✅               | ✅             | ✅                   |
+| - Duyệt giấy phép  | ✅               | ✅ (own region)  | ✅ (own unit)  | ❌                   |
+| - Tạo giấy của mình| ✅               | ✅               | ✅             | ✅                   |
 
 > **2 loại tài khoản & phân quyền menu (chờ BE định nghĩa role quét):** (1) TK quân nhân — phân quyền theo cấp; (2) TK quét QR — chỉ thấy "Tổng quan". Chi tiết ma trận hiển thị menu + yêu cầu BE định nghĩa `ROLE_SCANNER`/`ROLE_GATE`: xem [SYSTEM_SPEC.md](./SYSTEM_SPEC.md) → "Account Types & Sidebar Menu Visibility".
 
@@ -276,8 +285,8 @@ Sidebar được nhóm theo 5 mục:
 ▸ Quân nhân
   🛡️ Danh sách quân nhân  → /soldiers
   🚗 Phương tiện          → /vehicles
-▸ Nghỉ phép
-  📄 Đơn nghỉ phép        → /requests
+▸ Yêu cầu ra ngoài
+  📄 Giấy ra vào          → /requests
 ▸ Lịch sử
   🕘 Lịch sử ra vào       → /history
 ▸ Cấu hình hệ thống
@@ -303,7 +312,7 @@ Sidebar được nhóm theo 5 mục:
 | `use-vehicle`               | CRUD phương tiện           | `attachVehicle`, `updateVehicle`, `getVehicles`, `getVehicleById`, `getVehicleByPersonnelId`, `deleteVehicle`, `deleteVehicleImage`, `uploadVehicleImage` |
 | `use-unit`                  | CRUD đơn vị                | `createUnit`, `updateUnit`, `deleteUnit`, `getUnits`, `getUnitById`, `uploadLogo`                                                          |
 | `use-submission`            | Nhóm trình & Luồng trình   | `createGroup`, `updateGroup`, `deleteGroup`, `getGroups`, `addUserToGroup`, `removeUserFromGroup`, `createFlow`, `updateFlow`, `deleteFlow`, `getFlows`, `getFlowById` |
-| `use-leave-request`         | Yêu cầu nghỉ phép          | `createLeaveRequest`, `getMyLeaveRequests`, `getPendingLeaveRequests`, `acceptLeaveRequest`, `approveLeaveRequest`, `returnLeaveRequest`, `editLeaveRequest`, `resubmitLeaveRequest`, `supplementLeaveRequest`, `submitNextLeaveRequest` |
+| `use-leave-request`         | Giấy ra vào                | `createLeaveRequest`, `getMyLeaveRequests`, `getPendingLeaveRequests`, `acceptLeaveRequest`, `approveLeaveRequest`, `returnLeaveRequest`, `editLeaveRequest`, `resubmitLeaveRequest`, `supplementLeaveRequest`, `submitNextLeaveRequest` |
 | `use-leave-approval-config` | Cấu hình phê duyệt         | `createConfig`, `updateConfig`, `deleteConfig`, `getConfigs`, `getConfigById`, `toggleConfigActive`, `getApplicableConfigs`               |
 | `use-qr-scan`               | Quét QR                    | `scanQR`, `approveQRScan`, `rejectQRScan`, `getQRScanLog`, `getQRScanLogs`                                                                 |
 | `use-combobox`              | Dropdown data              | `getRanks`, `getPositions`, `getUnits`                                                                                                     |
@@ -330,14 +339,14 @@ Sidebar được nhóm theo 5 mục:
 | Tự động tạo mã QR định danh quân nhân | ✅ Đã có | QR base64 do backend sinh |
 | Quét QR quân nhân xác nhận ra/vào | ✅ Đã có | `/scan` + `POST /api/qr-scan-logs/scan` |
 | Quét QR/CCCD khách (công dân) | ✅ Đã có | Nhánh `citizen` inline ở `/scan` |
-| Kiểm tra quyền ra vào (đối chiếu đơn nghỉ) | ✅ Đã có | Backend kiểm `allowedOutCount`/ngày |
+| Kiểm tra quyền ra vào (đối chiếu giấy ra vào) | ✅ Đã có | Backend kiểm `allowedOutCount` + giờ hiện tại (giờ VN) trong [leaveFrom, leaveTo] |
 | Quản lý hồ sơ quân nhân (cấp bậc, chức vụ, đơn vị) | ✅ Đã có | `/soldiers`, `/add-soldier` |
 | Quản lý phương tiện ra vào | ✅ Đã có | `/vehicles`, 1:1 với quân nhân |
 | Quản lý đơn vị | ✅ Đã có | `/units` |
 | Lưu lịch sử ra vào | ✅ Đã có | `/history` hiển thị log quét thật (`GET /api/qr-scan-logs`), lọc theo đối tượng/trạng thái + phân trang, kèm ảnh chân dung |
 | Tìm kiếm theo tên/đơn vị/thời gian/CCCD | 🟠 Một phần | Có tìm theo tên/đơn vị; **chưa** lọc theo thời gian/CCCD |
 | **Quản lý danh sách khách + thời gian ra vào** | ❌ Chưa có | Chưa có module/API quản lý khách (chỉ quét inline) |
-| **Thống kê số lượt ra vào (ngày/tuần/tháng/đơn vị/đối tượng)** | ❌ Chưa có | Dashboard đang **mock**; không có API thống kê |
+| **Thống kê số lượt ra vào (ngày/tuần/tháng/đơn vị/đối tượng)** | 🟠 Một phần | Dashboard dùng `GET /api/dashboard/summary` + `/gate-traffic?period=` (ngày/tuần/tháng/năm, theo đơn vị, chỉ quân nhân); **chưa** có theo đối tượng (khách) |
 | **Xuất báo cáo phục vụ chỉ huy** | ❌ Chưa có | Chưa có API/UI export |
 | **Hiển thị ảnh chân dung để đối chiếu khi quét** | ✅ Đã có | Kết quả `/scan` hiện ảnh chân dung + phương tiện (BE trả `militaryPersonnelImageUrl`/`militaryPersonnelVehicle`) |
 | **Nhật ký thao tác (audit log)** | ❌ Chưa có | Chưa có API/UI |
@@ -350,13 +359,13 @@ Sidebar được nhóm theo 5 mục:
 
 ## ✅ Tóm Lại: Web App Này Làm Gì?
 
-🎯 **Nó là một hệ thống kiểm soát ra vào + duyệt nghỉ phép cho quân đội** với:
+🎯 **Nó là một hệ thống kiểm soát ra vào + duyệt giấy ra vào cho quân đội** với:
 
 ### Core Features
 
 - ✅ **Quản lý quân nhân** + QR tự sinh
 - ✅ **Quản lý phương tiện** (1:1 với quân nhân, nhiều ảnh)
-- ✅ **Luồng duyệt nghỉ phép** theo phân cấp (Unit → Region → System)
+- ✅ **Luồng duyệt giấy ra vào** theo phân cấp (Unit → Region → System)
 - ✅ **Quét QR tự động** kiểm tra quyền ra cổng
 - ✅ **Hỗ trợ bổ sung** đơn (tăng round)
 - ✅ **Phân quyền chi tiết** theo vai trò
@@ -395,7 +404,7 @@ Sidebar được nhóm theo 5 mục:
 
    - Xem dashboard with statistics
    - Quản lý quân nhân (add/edit/delete)
-   - Duyệt yêu cầu nghỉ phép theo luồng
+   - Duyệt giấy ra vào theo luồng
 
 3. **Gate Control Phase**
 

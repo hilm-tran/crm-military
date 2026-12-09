@@ -263,7 +263,7 @@ interface MilitaryUnit {
 
 - Attach a vehicle to a personnel (create), 1:1 constraint
 - View/update/delete a personnel's vehicle + images
-- Vehicle type is a fixed client-side enum (`CAR` = Ô tô, `MOTORBIKE` = Xe máy, `OTHER` = Khác) — no combobox endpoint
+- Vehicle type is a fixed client-side enum (`CAR` = Ô tô, `MOTORBIKE` = Xe máy, `EV` = Xe điện, `OTHER` = Khác) — no combobox endpoint
 - Multi-image upload (≤10) via `POST /api/common/upload-image?category=vehicle`; removing a saved image deletes it server-side immediately
 - Three entry points: Add-Soldier form section (switch-gated), per-soldier table action, standalone `/vehicles` page
 
@@ -280,7 +280,7 @@ interface MilitaryUnit {
 **Data Model** (from `hooks/use-vehicle.ts`):
 
 ```typescript
-type VehicleType = "CAR" | "MOTORBIKE" | "OTHER";
+type VehicleType = "CAR" | "MOTORBIKE" | "EV" | "OTHER";
 
 interface VehicleResponse {
   id: number;
@@ -352,15 +352,18 @@ interface SubmissionFlow {
 
 > ✅ **Resolved 2026-08-04**: `LeaveRequestResponse` now returns a nested `militaryPersonnel` (full `MilitaryPersonnelResponse`). The `/requests` "NHÂN SỰ" column shows the name via `personnelLabel(req)` reading `militaryPersonnel.fullName` — no per-row detail fetch. Typed as `LeaveRequest.militaryPersonnel?: Soldier`.
 
+> **Naming (2026-12-09)**: in the UI a leave request is called **"giấy ra vào"** (menu "Giấy ra vào", page title "Quản lý giấy ra vào", create button "Tạo"); generic references use **"giấy phép"** ("Giấy phép của tôi", "Duyệt giấy phép", "Trả lại giấy phép"); "trả về" is shown as **"trả lại"**.
+
 **Features**:
 
-- Create leave request (from/to dates, number of allowed exits)
+- Create leave request — start/end **date-time** with seconds (`DatePicker`, `granularity="second"`, 24h, rendered `dd/mm/yyyy, HH:mm:ss` via an `en-GB` `I18nProvider`; end must be after start), number of allowed exits
 - Fetch personal leave requests
 - Fetch pending requests for approval
 - Accept/Approve/Return/Submit to next level
-- Edit and resubmit after rejection
+- Edit and resubmit after return (`TRA_VE`) or while supplementing (`MO_YEU_CAU`) — "Trình lại" is shown for both
+- Status labels: `MO_YEU_CAU` Đang bổ sung · `TRINH` Đã trình · `CHUA_XU_LY` Chờ xử lý · `DA_TIEP_NHAN` Đã tiếp nhận · `DA_DUYET` Đã duyệt · `TRA_VE` Trả lại
 - Supplement (amend) approved requests
-- View approval history with round tracking
+- View approval history with round tracking (lists show `currentRound` major number only, e.g. `1.0002` → `1`; history keeps the full round)
 
 **Workflow Rounds**:
 
@@ -404,12 +407,12 @@ interface LeaveRequest {
   id: string;
   militaryPersonnelId: string;
   userId: string;
-  leaveFrom: string; // ISO date
-  leaveTo: string; // ISO date
-  status: string; // PENDING, DA_DUYET, TU_CHOI, etc.
+  leaveFrom: string; // ISO date-time "2026-12-09T08:00:00" (Vietnam time)
+  leaveTo: string; // ISO date-time; legacy date-only data reads as 00:00:00 / 23:59:59
+  status: "MO_YEU_CAU" | "TRINH" | "CHUA_XU_LY" | "DA_TIEP_NHAN" | "DA_DUYET" | "TRA_VE";
   flowId: string;
   currentOrderNo: number;
-  currentRound: string; // e.g., "1.0001"
+  currentRound: string; // e.g., "1.0002" — lists show only the major number ("1")
   currentAssignee: string; // Username
   allowedOutCount: number; // Authorized exits during leave
   usedOutCount?: number; // Actual exits (updated by QR scan)
@@ -490,8 +493,8 @@ interface LeaveApprovalConfig {
   - JSON payload → military (`qrCode`/`unitCode`/`rankCode`/`code`) or citizen (`citizenId`).
   - **CCCD (`|`-delimited)** → parsed into `citizen` (`citizenId`, `name`, `birthday`, `address`, `issueDate`); dates `DDMMYYYY`→`YYYY-MM-DD`.
   - **Option+digit recovery**: a mis-configured HID scanner on macOS emits digits as Option-symbols (`º¡™£¢∞§¶•ª`); these are mapped back to `0–9` (deterministic, safe).
-- For military personnel: auto-validate against leave requests
-- For civilians: manual approval workflow (approve/reject on `/scan`)
+- For military personnel: auto-validate against leave requests; the result card shows portrait, a VÀO/RA direction banner, and the vehicle with its photos (`militaryPersonnelVehicle.imageUrls`, click to open full size)
+- For civilians: manual approval workflow (approve/reject on `/scan`). **Direction (2026-12-09)**: citizens are outside by default → a CCCD scan is `VAO`; if the latest approved (`DONG_Y`) scan with the same `citizenId` was `VAO`, the scan is `RA`. Pending/rejected scans don't change state. The approve button reads "Cho vào" / "Cho ra" by direction
 - Automatic `usedOutCount` increment on successful scan
 
 > **Known hardware limitation**: a USB barcode scanner is an HID keyboard, so Vietnamese diacritics in CCCD name/address can be corrupted by the scanner/OS keyboard layout before the browser receives them — not fixable in-app. Numbers (CCCD id, dates) are recovered reliably; for correct Vietnamese text use the **camera** mode or a scanner set to US-keyboard + UTF-8 output.
@@ -504,7 +507,7 @@ interface LeaveApprovalConfig {
 When QR scanned:
   1. Check if valid leave request exists
   2. Verify status = DA_DUYET
-  3. Verify current date ∈ [leaveFrom, leaveTo]
+  3. Verify current Vietnam time ∈ [leaveFrom, leaveTo] (date-time, to the second)
   4. Verify usedOutCount < allowedOutCount
 
   If all pass:
@@ -521,7 +524,7 @@ When QR scanned:
 - `POST /api/qr-scan-logs/{id}/approve` - Approve civilian
 - `POST /api/qr-scan-logs/{id}/reject` - Reject civilian
 - `GET /api/qr-scan-logs/{id}` - Get scan details
-- `GET /api/qr-scan-logs?scanType&status&page&size` - List scan logs (paginated)
+- `GET /api/qr-scan-logs?scanType&status&direction&page&size` - List scan logs (paginated)
 
 **Data Model**:
 
@@ -530,6 +533,7 @@ interface QRScanLog {
   id: string;
   type: "MILITARY" | "CITIZEN";
   status: "DANG_XU_LY" | "DONG_Y" | "TU_CHOI";
+  direction?: "VAO" | "RA";
   payload: Record<string, any>; // QR data
   reason?: string;
   createdAt: string;
@@ -575,8 +579,8 @@ Derived from the initiative document *"Thuyết minh sáng kiến — Phần m�
 ### P2. Statistics & Reports (Thống kê & báo cáo)
 
 - Gate-traffic statistics by day / week / month / unit / subject; export reports for command staff.
-- Powers the Dashboard chart + "trong/ngoài doanh trại" card (currently **mock** — no data source).
-- Needs (suggested): `GET /api/statistics/gate-traffic?period=&unitCode=`, `GET /api/statistics/barracks`, and a report-export endpoint.
+- ✅ **Done (2026-12-09)**: the Dashboard "trong/ngoài doanh trại" card and gate-traffic chart use `GET /api/dashboard/summary` and `GET /api/dashboard/gate-traffic?period=DAY|WEEK|MONTH|YEAR` (approved military passes grouped by unit, Vietnam-time periods, week starts Monday; same access scope as the personnel list). See API_SPEC → Dashboard APIs.
+- Still missing: statistics by subject (citizen) and a report-export endpoint.
 
 ### P3. Scan-Log History & Search (Lịch sử & tra cứu)
 
@@ -611,8 +615,8 @@ Derived from the initiative document *"Thuyết minh sáng kiến — Phần m�
 /soldiers                       → List all personnel with search/pagination
 /vehicles                       → Vehicle list / manage by personnel id
 /add-soldier                    → Form to add new personnel (+ optional vehicle)
-/requests                       → Leave request approval queue
-/history                        → Ra/vào view (pending leave requests)
+/requests                       → Giấy ra vào (create / my requests / approval queue)
+/history                        → Gate scan log history (GET /api/qr-scan-logs)
 /units                          → Unit management
 /submission-groups              → Approval groups (members)
 /submission-flows               → Approval flows (ordered groups)
@@ -724,7 +728,7 @@ There are **two kinds of account**:
 | Tổng quan · Dashboard (`/dashboard`) | ✅ | ✅ | ✅ |
 | Tổng quan · Quét QR cổng (`/scan`) | ✅ | ❌ | ✅ |
 | Quân nhân · Danh sách (`/soldiers`), Phương tiện (`/vehicles`) | ✅ | ✅ | ❌ |
-| Nghỉ phép · Đơn nghỉ phép (`/requests`) | ✅ | ✅ | ❌ |
+| Yêu cầu ra ngoài · Giấy ra vào (`/requests`) | ✅ | ✅ | ❌ |
 | Lịch sử · Lịch sử ra vào (`/history`) | ✅ | ✅ | ❌ |
 | Cấu hình hệ thống (`/units`, `/submission-groups`, `/submission-flows`, `/leave-approval-configs`) | ✅ | ❌ | ❌ |
 
@@ -813,7 +817,7 @@ Actor: Quân nhân at gate
 3. POST /api/qr-scan-logs/scan {data: ...}
 4. Backend validates:
    - Find valid approved leave request
-   - Check date range & exit count
+   - Check current Vietnam time ∈ [leaveFrom, leaveTo] & exit count
 5. Response:
    - If valid: status=DONG_Y, usedOutCount++
    - If invalid: status=TU_CHOI, reason="No permission"
@@ -825,8 +829,10 @@ Actor: Civilian at gate
 
 1. Scan civilian ID QR
 2. Frontend posts to /api/qr-scan-logs/scan
-3. Backend creates log with status=DANG_XU_LY
-4. Admin must manually approve:
+3. Backend creates log with status=DANG_XU_LY and direction:
+   - VAO by default (citizens are outside)
+   - RA if the latest DONG_Y scan with the same citizenId was VAO
+4. Admin must manually approve ("Cho vào" / "Cho ra"):
    - POST /api/qr-scan-logs/{id}/approve → DONG_Y
    - POST /api/qr-scan-logs/{id}/reject → TU_CHOI
 5. Log updated
@@ -849,7 +855,7 @@ Actor: Civilian at gate
 - Navigation grouped into 5 sections:
   - **Tổng quan**: Dashboard, Quét QR cổng (`/scan`)
   - **Quân nhân**: Danh sách quân nhân (`/soldiers`), Phương tiện (`/vehicles`)
-  - **Nghỉ phép**: Đơn nghỉ phép (`/requests`)
+  - **Yêu cầu ra ngoài**: Giấy ra vào (`/requests`)
   - **Lịch sử**: Lịch sử ra vào (`/history`)
   - **Cấu hình hệ thống**: Đơn vị (`/units`), Nhóm trình (`/submission-groups`), Luồng trình (`/submission-flows`), Cấu hình phê duyệt (`/leave-approval-configs`)
 - Active route highlight
@@ -1014,7 +1020,7 @@ try {
 
 - [ ] Implement advanced search filters
 - [ ] Add dark mode support
-- [ ] Internationalization beyond Vietnamese
+- [ ] Internationalization beyond Vietnamese (dates are app-wide `dd/mm/yyyy` via `lib/date.ts`; `HeroUIProvider locale="vi-VN"`)
 - [ ] Export reports (PDF/Excel)
 
 ---

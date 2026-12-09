@@ -117,7 +117,7 @@ Accept-Language: vi
     "positionCode": "TRUNG_DOI_TRUONG",
     "imagePath": "string (optional)",
     "vehicle": {
-      "vehicleType": "CAR | MOTORBIKE | OTHER",
+      "vehicleType": "CAR | MOTORBIKE | EV | OTHER",
       "brand": "string",
       "model": "string",
       "licensePlate": "string",
@@ -364,7 +364,7 @@ Accept-Language: vi
 
 ```json
 {
-  "vehicleType": "CAR | MOTORBIKE | OTHER",
+  "vehicleType": "CAR | MOTORBIKE | EV | OTHER",
   "brand": "string (required, max 100)",
   "model": "string (required, max 100)",
   "licensePlate": "string (required, max 20)",
@@ -631,12 +631,14 @@ Accept-Language: vi
 
 ```json
 {
-  "leaveFrom": "2026-05-01",
-  "leaveTo": "2026-05-05",
+  "leaveFrom": "2026-05-01T08:00:00",
+  "leaveTo": "2026-05-05T17:30:00",
   "reason": "string",
   "allowedOutCount": 3
 }
 ```
+
+> **Updated 2026-12-09 — giấy ra vào có giờ:phút:giây**: `leaveFrom`/`leaveTo` are `LocalDateTime` (Vietnam wall-clock time, ISO `yyyy-MM-ddTHH:mm:ss`, no zone). Legacy date-only values are still accepted (in requests and in stored data): a bare start date means `00:00:00`, a bare end date means `23:59:59` of that day. The QR exit check compares the current Vietnam time against `[leaveFrom, leaveTo]`; the approval limit (`maxApprovalDays`) still counts calendar days touched (Mon 08:00 → Tue 17:00 = 2 days).
 
 **Response**:
 
@@ -646,9 +648,9 @@ Accept-Language: vi
   "militaryPersonnelId": 456,
   "userId": 789,
   "createdAt": "2026-04-22T10:00:00",
-  "leaveFrom": "2026-05-01",
-  "leaveTo": "2026-05-05",
-  "status": "string",
+  "leaveFrom": "2026-05-01T08:00:00",
+  "leaveTo": "2026-05-05T17:30:00",
+  "status": "MO_YEU_CAU | TRINH | CHUA_XU_LY | DA_TIEP_NHAN | DA_DUYET | TRA_VE",
   "flowId": 1,
   "currentOrderNo": 1,
   "currentRound": "1.0001",
@@ -693,7 +695,7 @@ Accept-Language: vi
 {
   "id": 123,
   "round": "1.0001",
-  "status": "TRINH | CHUA_XU_LY | DA_DUYET | TU_CHOI | TRA_VE",
+  "status": "MO_YEU_CAU | TRINH | CHUA_XU_LY | DA_TIEP_NHAN | DA_DUYET | TRA_VE",
   "assignee": "username",
   "order": 1,
   "reason": "string",
@@ -746,14 +748,14 @@ Accept-Language: vi
 
 ### PUT /api/leave-requests/{id}/edit
 
-**Purpose**: Sửa đơn (khi đã bị trả về)
+**Purpose**: Sửa giấy phép (khi đã bị trả lại — `TRA_VE` — hoặc đang bổ sung — `MO_YEU_CAU`). Sets status `MO_YEU_CAU`.
 
 **Request**:
 
 ```json
 {
-  "leaveFrom": "date",
-  "leaveTo": "date",
+  "leaveFrom": "date-time (yyyy-MM-ddTHH:mm:ss)",
+  "leaveTo": "date-time (yyyy-MM-ddTHH:mm:ss)",
   "allowedOutCount": 3,
   "reason": "string"
 }
@@ -763,20 +765,20 @@ Accept-Language: vi
 
 ### POST /api/leave-requests/{id}/resubmit
 
-**Purpose**: Trình lại sau khi sửa. Empty body.
+**Purpose**: Trình lại sau khi sửa (allowed from `TRA_VE` or `MO_YEU_CAU`; FE shows "Trình lại" for both). Empty body.
 
 ---
 
 ### POST /api/leave-requests/{id}/supplement
 
-**Purpose**: Bổ sung đơn đã duyệt (mở vòng duyệt mới)
+**Purpose**: Bổ sung giấy phép đã duyệt (mở vòng duyệt mới, status → `MO_YEU_CAU`)
 
 **Request**:
 
 ```json
 {
-  "leaveFrom": "date",
-  "leaveTo": "date",
+  "leaveFrom": "date-time (yyyy-MM-ddTHH:mm:ss)",
+  "leaveTo": "date-time (yyyy-MM-ddTHH:mm:ss)",
   "allowedOutCount": 3,
   "reason": "string"
 }
@@ -788,17 +790,34 @@ Accept-Language: vi
 
 **Purpose**: Check user's approval authority (quyền duyệt)
 
+> Not called by the FE yet.
+
+---
+
+### Leave request statuses (`ELeaveRequestStatus`) & FE labels
+
+| Code | FE label |
+|---|---|
+| `MO_YEU_CAU` | Đang bổ sung |
+| `TRINH` | Đã trình |
+| `CHUA_XU_LY` | Chờ xử lý |
+| `DA_TIEP_NHAN` | Đã tiếp nhận |
+| `DA_DUYET` | Đã duyệt |
+| `TRA_VE` | Trả lại |
+
+`currentRound` is `"<major>.<step>"` (e.g. `"1.0002"`); the FE lists show only the major number (`1`), the history timeline keeps the full round.
+
 ---
 
 ## QR Scan APIs
 
-> **Updated 2026-08-04**: BE added the list endpoint `GET /api/qr-scan-logs`. The `/scan` page uses scan/approve/reject; the list endpoint is wrapped by `useQRScan().getQRScanLogs` and can back a real scan-log history view (the `/history` page currently still renders `GET /api/leave-requests/pending`).
+> **Updated 2026-08-04**: BE added the list endpoint `GET /api/qr-scan-logs`, wrapped by `useQRScan().getQRScanLogs` and rendered by the `/history` page. The `/scan` page uses scan/approve/reject.
 
 ### GET /api/qr-scan-logs
 
 **Purpose**: List scan logs (paginated)
 
-**Query Parameters**: `scanType` (`MILITARY`|`CITIZEN`), `status` (`DANG_XU_LY`|`DONG_Y`|`TU_CHOI`), `page`, `size`
+**Query Parameters**: `scanType` (`MILITARY`|`CITIZEN`), `status` (`DANG_XU_LY`|`DONG_Y`|`TU_CHOI`), `direction` (`VAO`|`RA`), `page`, `size`
 
 **Response**: paginated `QrScanLogResponse` (see scan response below).
 
@@ -846,6 +865,7 @@ Or for civilian:
   "scanType": "MILITARY | CITIZEN",
   "scannedAt": "2026-04-22T10:00:00",
   "status": "DONG_Y | TU_CHOI | DANG_XU_LY",
+  "direction": "VAO | RA",
   "reason": "string",
   "militaryPersonnelId": 456,
   "militaryPersonnelCode": "DV001-DAI-UY-...",
@@ -861,6 +881,12 @@ Or for civilian:
   "approvedRoundNo": "1.0002"
 }
 ```
+
+**Direction (`direction`)**:
+- `MILITARY`: `NGOAI_DON_VI` personnel → `VAO` (always allowed, `DONG_Y`); otherwise `RA`, allowed only with an approved leave whose `[leaveFrom, leaveTo]` contains the current Vietnam time.
+- `CITIZEN` (CCCD, updated 2026-12-09): citizens are outside by default, so a scan is `VAO`; if the latest **approved** (`DONG_Y`) scan with the same `citizenId` was `VAO`, the scan is `RA`. Pending/rejected scans do not change where the citizen is. Status stays `DANG_XU_LY` until approve/reject. The `/scan` page shows a VÀO/RA banner and the approve button reads "Cho vào"/"Cho ra" by direction.
+
+The `/scan` result also shows the military personnel's vehicle (type, brand/model, plate) and its photos from `militaryPersonnelVehicle.imageUrls` (resolved via `resolveImageUrl`).
 
 ---
 
@@ -887,6 +913,43 @@ Or for civilian:
   "reason": "string (optional)"
 }
 ```
+
+---
+
+## Dashboard APIs
+
+> **Added 2026-12-09.** Both endpoints use the same access scope as `GET /api/personnel` (SYSTEM_ADMIN: all; ADMIN_UNIT / USER: own unit). Used by `hooks/use-dashboard.ts` → `/dashboard`.
+
+### GET /api/dashboard/summary
+
+**Response**:
+
+```json
+{ "totalPersonnel": 120, "inUnitCount": 112, "outUnitCount": 8 }
+```
+
+Counts come from `MilitaryPersonnel.presenceStatus` (`TRONG_DON_VI` / `NGOAI_DON_VI`).
+
+### GET /api/dashboard/gate-traffic?period=DAY|WEEK|MONTH|YEAR
+
+**Purpose**: Approved military gate passes (`scanType=MILITARY`, `status=DONG_Y`) in the current period, grouped by unit. Period boundaries are in `Asia/Ho_Chi_Minh`; a week starts on Monday. Default `period=MONTH`.
+
+**Response**:
+
+```json
+{
+  "period": "MONTH",
+  "from": "2026-11-30T17:00:00Z",
+  "to": "2026-12-09T03:00:00Z",
+  "totalOut": 42,
+  "totalIn": 40,
+  "items": [
+    { "unitCode": "DV001", "unitName": "Tiểu đoàn 1", "outCount": 20, "inCount": 19 }
+  ]
+}
+```
+
+`items` is sorted by total traffic, descending. Rejected scans and citizen (CCCD) scans are not counted.
 
 ---
 

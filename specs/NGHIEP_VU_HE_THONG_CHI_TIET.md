@@ -1,7 +1,7 @@
 ﻿# Tài Liệu Nghiệp Vụ Hệ Thống Military Manager (Bản Chi Tiết)
 
 ## 1. Tổng quan
-- Hệ thống quản lý nhân sự quân đội, tổ chức quân khu/đơn vị, luồng trình và nghiệp vụ nghỉ phép - ra/vào cổng bằng QR.
+- Hệ thống quản lý nhân sự quân đội, tổ chức quân khu/đơn vị, luồng trình và nghiệp vụ giấy ra vào (yêu cầu ra ngoài) - ra/vào cổng bằng QR.
 - Nền tảng kỹ thuật chính: Spring Boot (JWT stateless), DynamoDB, S3, triển khai trên AWS Lambda + API Gateway qua SAM.
 - Toàn bộ API dùng base path `/api/...`, phản hồi theo chuẩn `BaseResponse`.
 
@@ -28,9 +28,9 @@
 - Đơn vị (`MilitaryUnit`)
 - Nhóm trình (`SubmissionGroup`)
 - Luồng trình (`SubmissionFlow`)
-- Cấu hình phê duyệt nghỉ phép (`LeaveApprovalConfig`)
-- Đơn nghỉ phép (`LeaveRequest`)
-- Lịch sử đơn nghỉ phép theo round (`LeaveRequestHistory`)
+- Cấu hình phê duyệt giấy ra vào (`LeaveApprovalConfig`)
+- Giấy ra vào (`LeaveRequest`) — trên UI gọi là "giấy ra vào" / "giấy phép" (trước đây "đơn nghỉ phép")
+- Lịch sử giấy ra vào theo round (`LeaveRequestHistory`)
 - Log quét QR ra/vào (`QrScanLog`)
 
 ## 3. Xác thực và phân quyền
@@ -70,7 +70,7 @@
 
 ### 4.4b Phương tiện (Vehicle) — bổ sung 2026-07-21
 - Mỗi quân nhân có tối đa 1 phương tiện (quan hệ 1:1), lưu ở bảng `military_vehicles`.
-- Trường: `vehicleType` (`CAR`/`MOTORBIKE`/`OTHER`), `brand`, `model`, `licensePlate`, `imagePaths` (≤10 ảnh, upload trước với `category=vehicle`).
+- Trường: `vehicleType` (`CAR` Ô tô / `MOTORBIKE` Xe máy / `EV` Xe điện / `OTHER` Khác), `brand`, `model`, `licensePlate`, `imagePaths` (≤10 ảnh, upload trước với `category=vehicle`).
 - API: `POST /api/vehicles?personnelId=`, `GET /api/vehicles` (keyword: biển số/hãng/dòng), `GET /api/vehicles/{id}`, `GET /api/vehicles/by-personnel/{personnelId}`, `PUT /api/vehicles/{id}`, `DELETE /api/vehicles/{id}/images?imagePath=`, `DELETE /api/vehicles/{id}`.
 - Có thể tạo phương tiện cùng lúc khi signup qua object `militaryPersonnel.vehicle`.
 - `MilitaryPersonnelResponse` đính kèm `vehicle` (nested, có thể null).
@@ -102,16 +102,16 @@
 - Có thêm trường `code` để phân biệt nghiệp vụ luồng trình.
 - `code` không được trùng (so sánh không phân biệt hoa/thường).
 
-### 5.3 Luồng nghỉ phép mặc định
-- Khi xử lý nghiệp vụ nghỉ phép, hệ thống tìm flow mặc định theo:
+### 5.3 Luồng giấy ra vào mặc định
+- Khi xử lý nghiệp vụ giấy ra vào, hệ thống tìm flow mặc định theo:
 - `SubmissionFlow.code = LEAVE` hoặc `SubmissionFlow.code = NGHI_PHEP`.
 - Không còn lấy theo `name`.
 
-## 6. Cấu hình phê duyệt nghỉ phép
+## 6. Cấu hình phê duyệt giấy ra vào
 ### 6.1 Mục tiêu
 - Cấu hình theo chức vụ có quyền duyệt:
 - `militaryPosition` (`EMilitaryPosition`)
-- `maxApprovalDays` (số ngày được phép duyệt)
+- `maxApprovalDays` (số ngày ra ngoài được phép duyệt; số ngày của giấy tính theo ngày lịch, ví dụ 08:00 thứ Hai → 17:00 thứ Ba = 2 ngày)
 - `effectiveFrom`, `effectiveTo` (khoảng hiệu lực)
 - `active` (cờ áp dụng)
 
@@ -129,13 +129,20 @@
 - Bật/tắt áp dụng: `PATCH /api/leave-approval-configs/{id}/active`.
 - Kiểm tra cấu hình áp dụng: `GET /api/leave-approval-configs/applicable`.
 
-## 7. Nghiệp vụ yêu cầu nghỉ phép
-### 7.1 Thông tin đơn nghỉ
+## 7. Nghiệp vụ giấy ra vào (yêu cầu ra ngoài)
+### 7.1 Thông tin giấy ra vào
 - Trường cốt lõi:
 - `militaryPersonnelId`, `userId` người tạo.
 - `createdAt`.
-- `leaveFrom`, `leaveTo`.
-- `status` xử lý.
+- `leaveFrom`, `leaveTo`: **thời gian** bắt đầu/kết thúc (cập nhật 2026-12-09: `LocalDateTime`, giờ Việt Nam, ISO `yyyy-MM-ddTHH:mm:ss`, lưu DynamoDB dạng chuỗi). Dữ liệu/request cũ chỉ có ngày vẫn được chấp nhận: ngày bắt đầu hiểu là `00:00:00`, ngày kết thúc hiểu là `23:59:59` của ngày đó. Bắt buộc `leaveFrom <= leaveTo` (FE yêu cầu kết thúc sau bắt đầu).
+- `status` xử lý (`ELeaveRequestStatus`), nhãn trên FE:
+  - `MO_YEU_CAU` — Đang bổ sung (mở sửa/bổ sung, chờ người tạo trình lại)
+  - `TRINH` — Đã trình
+  - `CHUA_XU_LY` — Chờ xử lý
+  - `DA_TIEP_NHAN` — Đã tiếp nhận
+  - `DA_DUYET` — Đã duyệt
+  - `TRA_VE` — Trả lại
+- `currentRound` dạng `<major>.<bước>` (ví dụ `1.0002`); danh sách trên FE chỉ hiện phần nguyên (`1`), lịch sử xử lý giữ đầy đủ.
 - `flowId`, `currentOrderNo`, `currentRound`, `currentAssignee`.
 - `allowedOutCount`: số lần được phép ra (nhập khi tạo đơn).
 - `usedOutCount`: số lần đã ra (khởi tạo trống/null).
@@ -144,7 +151,7 @@
 - Khi tạo đơn:
 - Sinh `round 1.0001`: giống thông tin đơn, thêm:
 - `assignee` = username người tạo yêu cầu.
-- `flowId` = flow nghỉ phép mặc định.
+- `flowId` = flow giấy ra vào mặc định.
 - `order` = vị trí người tạo trong flow.
 - `status` = `TRINH`.
 - `reason` = lý do người tạo nhập.
@@ -158,21 +165,22 @@
 - Người ở round hiện tại vào danh sách duyệt và thao tác:
 - Tiếp nhận (`accept`).
 - Duyệt (`approve`) kèm lý do (nếu có).
-- Trả về (`return`) bắt buộc lý do.
+- Trả lại (`return`, trạng thái `TRA_VE`) bắt buộc lý do.
 - Trình tiếp (`submit-next`) lên cấp cao hơn khi cần.
-- Trường hợp cấp hiện tại không đủ quyền duyệt theo cấu hình nghỉ phép thì dùng `submit-next`.
+- Trường hợp cấp hiện tại không đủ quyền duyệt theo cấu hình giấy ra vào thì dùng `submit-next`.
 
-### 7.4 Xử lý khi trả về hoặc cần bổ sung
-- Nếu đơn bị trả về:
-- Người tạo sửa và trình lại (`resubmit`), đi lại luồng.
-- Nếu đơn đã duyệt nhưng cần bổ sung:
+### 7.4 Xử lý khi trả lại hoặc cần bổ sung
+- Nếu giấy bị trả lại (`TRA_VE`):
+- Người tạo sửa (`edit`, trạng thái chuyển `MO_YEU_CAU`) và trình lại (`resubmit`), đi lại luồng.
+- Nếu giấy đã duyệt nhưng cần bổ sung:
 - Người tạo bấm sửa đổi bổ sung (`supplement`).
 - Tăng major round, ví dụ từ `1.xxxx` sang `2.0001`.
-- Clone dữ liệu từ bước gần nhất, gán `assignee` về người yêu cầu, trạng thái mở yêu cầu.
+- Clone dữ liệu từ bước gần nhất, gán `assignee` về người yêu cầu, trạng thái mở yêu cầu (`MO_YEU_CAU`).
+- `resubmit` chấp nhận trạng thái `TRA_VE` hoặc `MO_YEU_CAU`; FE hiện nút "Trình lại" cho cả hai.
 - Sau khi trình, quy trình chạy lại như luồng chuẩn.
 
 ### 7.5 API kiểm tra quyền duyệt
-- Có API kiểm tra user đăng nhập có quyền duyệt hay không theo cấu hình nghỉ phép hiện hành.
+- Có API kiểm tra user đăng nhập có quyền duyệt hay không theo cấu hình giấy ra vào hiện hành (`GET /api/leave-requests/approval-capability`, FE hiện chưa gọi).
 - Dùng cho FE quyết định hiển thị nút nghiệp vụ phù hợp.
 
 ## 8. Nghiệp vụ quét QR
@@ -193,20 +201,29 @@
 
 ### 8.3 Luồng người dân
 - Sau khi quét, trạng thái mặc định: `DANG_XU_LY`.
+- Chiều ra/vào (`direction`, cập nhật 2026-12-09): người dân mặc định ở bên ngoài nên lượt quét CCCD là xin **`VAO`**; nếu lượt đã được duyệt (`DONG_Y`) gần nhất của cùng `citizenId` là `VAO` thì lượt này là **`RA`**. Lượt đang chờ hoặc bị từ chối không làm đổi vị trí. FE hiện dải VÀO/RA và nút "Cho vào"/"Cho ra" theo chiều.
 - Cần gọi API kết thúc luồng:
 - Đồng ý -> cập nhật trạng thái `DONG_Y`.
 - Từ chối -> cập nhật trạng thái `TU_CHOI`.
 
 ### 8.4 Luồng quân nhân
 - Khi quét QR quân nhân, hệ thống kiểm tra điều kiện ra cổng:
-- Có đơn nghỉ phép hợp lệ của quân nhân.
+- Quân nhân đang ở ngoài đơn vị (`presenceStatus = NGOAI_DON_VI`) → chiều `VAO`, luôn `DONG_Y`, cập nhật về `TRONG_DON_VI`.
+- Ngược lại là chiều `RA`, cần có giấy ra vào hợp lệ của quân nhân.
 - Trạng thái đơn/lịch sử duyệt ở mức `DA_DUYET`.
-- Ngày hiện tại nằm trong `leaveFrom` đến `leaveTo`.
+- Thời điểm hiện tại (giờ Việt Nam, đến từng giây) nằm trong `leaveFrom` đến `leaveTo`.
 - Lấy lịch sử duyệt mới nhất theo `round` giảm dần.
 - `usedOutCount < allowedOutCount`.
 - Kết quả:
 - Nếu đạt điều kiện -> `DONG_Y`, đồng thời `usedOutCount = usedOutCount + 1`.
 - Nếu không đạt -> `TU_CHOI`, lý do: không có quyền ra.
+
+## 8b. Thống kê dashboard (bổ sung 2026-12-09)
+- `GET /api/dashboard/summary` → `totalPersonnel`, `inUnitCount`, `outUnitCount` (đếm theo `presenceStatus`).
+- `GET /api/dashboard/gate-traffic?period=DAY|WEEK|MONTH|YEAR` (mặc định `MONTH`) → `period`, `from`, `to`, `totalOut`, `totalIn`, `items[]` gồm `unitCode`, `unitName`, `outCount`, `inCount`, sắp theo tổng lượt giảm dần.
+- Chỉ tính lượt quét quân nhân đã được chấp thuận (`MILITARY` + `DONG_Y`); lượt bị từ chối và lượt quét CCCD không tính.
+- Mốc kỳ tính theo giờ `Asia/Ho_Chi_Minh`, tuần bắt đầu từ thứ Hai.
+- Phạm vi dữ liệu giống danh sách quân nhân: SYSTEM_ADMIN thấy tất cả, ADMIN_UNIT/USER chỉ thấy đơn vị của mình.
 
 ## 9. Quản lý file dùng chung
 - Upload ảnh/logo:
@@ -240,6 +257,8 @@
 - Dùng AWS SAM với `template.yaml`.
 - Lambda runtime `java17`, handler `com.military.StreamLambdaHandler::handleRequest`.
 - IAM policy cấp quyền S3 và DynamoDB phù hợp các bảng nghiệp vụ.
+- Cập nhật code thường ngày (không đổi hạ tầng): build jar rồi `aws lambda update-function-code --function-name military-manager-api --zip-file fileb://target/military-manager-0.0.1-SNAPSHOT-aws.jar` (region `ap-southeast-2`). Chi tiết: `DEPLOY_LAMBDA.md` / `docs/deployment.md`.
+- Cold start ~7–8 giây (Spring Boot, 1024 MB, chưa bật SnapStart) — đã biết, tạm chấp nhận.
 
 ## 13. Đa ngôn ngữ thông báo
 - Hệ thống dùng mã lỗi `MILxxxxx`.
@@ -303,3 +322,8 @@
 - `POST /api/qr-scan-logs/{id}/approve`
 - `POST /api/qr-scan-logs/{id}/reject`
 - `GET /api/qr-scan-logs/{id}`
+- `GET /api/qr-scan-logs` (danh sách, lọc `scanType`/`status`/`direction`, phân trang)
+
+### 14.8 Dashboard
+- `GET /api/dashboard/summary`
+- `GET /api/dashboard/gate-traffic?period=DAY|WEEK|MONTH|YEAR`

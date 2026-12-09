@@ -139,8 +139,8 @@ interface HeaderProps {
 ▸ Quân nhân
   🛡️ Danh sách quân nhân  → /soldiers
   🚗 Phương tiện          → /vehicles
-▸ Nghỉ phép
-  📄 Đơn nghỉ phép        → /requests
+▸ Yêu cầu ra ngoài
+  📄 Giấy ra vào          → /requests
 ▸ Lịch sử
   🕘 Lịch sử ra vào       → /history
 ▸ Cấu hình hệ thống
@@ -264,11 +264,14 @@ interface StatCardProps {
 └─────────────────────┴─────────────────────┴─────────────────────┘
 ```
 
+**Implemented (2026-12-09)** — data from `hooks/use-dashboard.ts`:
+
+- Stat cards: Tổng quân nhân, Quân số doanh trại (Trong / Ngoài doanh trại) from `GET /api/dashboard/summary`, Yêu cầu chờ duyệt (count of `GET /api/leave-requests/pending`)
+- "Thống kê số lượt ra vào" bar chart (recharts) by unit, Lượt ra / Lượt vào, period select Hôm nay / Tuần này / Tháng này / Năm nay → `GET /api/dashboard/gate-traffic?period=DAY|WEEK|MONTH|YEAR`; skeleton while loading, empty state when no traffic
+
 **Future Enhancements**:
 
-- Charts (daily entry/exit graph)
 - Recent activity log
-- Approval queue summary
 
 ---
 
@@ -405,7 +408,7 @@ interface StatCardProps {
   - Giờ ra (Exit time) - empty if not exited yet
   - Trạng thái (Status: DONG_Y, TU_CHOI, etc.)
 
-**Data Source**: `useQRScan().getQRScanLog()` or list endpoint (if available)
+**Data Source**: `useQRScan().getQRScanLogs()` → `GET /api/qr-scan-logs` (filters `scanType`, `status`, `direction`; server-side pagination). Times are shown as `dd/mm/yyyy HH:mm` via `formatDateTime` (`lib/date.ts`).
 
 **Pagination**: Show 20 entries per page
 
@@ -415,7 +418,11 @@ interface StatCardProps {
 
 **Location**: `app/(private)/requests/page.tsx`
 
-**Purpose**: Manage leave requests with approval workflow
+**Purpose**: Manage leave requests ("giấy ra vào") with approval workflow
+
+> **Wording (2026-12-09)**: page title "Quản lý giấy ra vào"; create button "Tạo" (header + dialog); tabs "Chờ tôi duyệt" / "Giấy phép của tôi"; dialogs "Tạo giấy ra vào", "Duyệt giấy phép", "Trả lại giấy phép", "Chi tiết giấy ra vào"; "Trả về" is shown as "Trả lại". The diagrams below are original mockups.
+
+**Create dialog** (`size="2xl"`): "Thời gian bắt đầu" / "Thời gian kết thúc" side by side (stacked on mobile) — `DatePicker` with calendar popover, `granularity="second"`, 24h, `dd/mm/yyyy, HH:mm:ss` (wrapped in `I18nProvider locale="en-GB"` so the date comes before the time); end must be after start. Then "Số lần được phép ra" and "Lý do".
 
 **Layout**:
 
@@ -433,7 +440,7 @@ interface StatCardProps {
 │ │  ☐  3   │ Lê C      │ 5/15-5/20 │ DA_DUYET │ │
 │ └──────────────────────────────────────────────────┘│
 │                   < 1 | 2 | 3 >                    │
-│ [✓ Duyệt] [↩ Trả về] [⬆ Trình cấp cao]           │
+│ [✓ Duyệt] [↩ Trả lại] [⬆ Trình cấp cao]          │
 └────────────────────────────────────────────────────┘
 ```
 
@@ -462,26 +469,27 @@ interface StatCardProps {
 - Expandable rows to show:
   - Reason
   - Allowed exit count
-  - Current round number
+  - Current round number (shown as the major number: `1.0002` → `1`)
   - Approval history
 
 #### Status Badges
 
 ```
-TRINH        → Blue (In submission)
-CHUA_XU_LY   → Yellow (Awaiting approval)
-DA_DUYET     → Green (Approved)
-TU_CHOI      → Red (Rejected)
-TRA_VE       → Orange (Returned)
+MO_YEU_CAU   → Gray   "Đang bổ sung"
+TRINH        → Blue   "Đã trình"
+CHUA_XU_LY   → Yellow "Chờ xử lý"
+DA_TIEP_NHAN → Blue   "Đã tiếp nhận"
+DA_DUYET     → Green  "Đã duyệt"
+TRA_VE       → Red    "Trả lại"
 ```
 
 #### Action Buttons
 
 - Accept (Tiếp nhận): Only if status = CHUA_XU_LY
 - Approve (Duyệt): With optional reason input
-- Return (Trả về): With mandatory reason input (modal)
+- Return (Trả lại): With mandatory reason input (modal)
 - Submit-Next (Trình cấp cao): If insufficient permissions
-- Edit (Sửa): If owner & status = TRA_VE
+- Resubmit (Trình lại): If owner & status = TRA_VE or MO_YEU_CAU
 - Supplement (Bổ sung): If owner & status = DA_DUYET
 - View Details (Xem): Show approval history
 
@@ -495,12 +503,13 @@ TRA_VE       → Orange (Returned)
 
 ```
 ┌────────────────────────────────────────────┐
-│ Chi tiết yêu cầu nghỉ phép          [×]  │
+│ Chi tiết giấy ra vào                [×]  │
 ├────────────────────────────────────────────┤
 │                                            │
 │ Người tạo: Nguyễn Văn A                  │
-│ Thời gian:  5/1/2026 - 5/5/2026          │
-│ Lý do:      Nghỉ gia đình                 │
+│ Thời gian: 01/05/2026 08:00:00 →         │
+│            05/05/2026 17:30:00           │
+│ Lý do:      Việc gia đình                 │
 │ Số lần ra:  3/3                           │
 │                                            │
 │ ─── LỊCH SỬ DUYỆT ───                     │
@@ -515,7 +524,7 @@ TRA_VE       → Orange (Returned)
 │                                            │
 │ ─── HÀNH ĐỘNG ───                         │
 │                                            │
-│ [Tiếp nhận] [Duyệt] [Trả về] [Trình ⬆]   │
+│ [Tiếp nhận] [Duyệt] [Trả lại] [Trình ⬆]  │
 │                                            │
 └────────────────────────────────────────────┘
 ```
@@ -541,13 +550,13 @@ TRA_VE       → Orange (Returned)
 
 ```
 ┌───────────────────────────────────┐
-│ Trả về yêu cầu                [×] │
+│ Trả lại giấy phép             [×] │
 ├───────────────────────────────────┤
 │ Lý do (bắt buộc) *:               │
 │ [_________________________]        │
 │ (Yêu cầu phải nhập lý do)         │
 │                                   │
-│          [Hủy] [Trả về]           │
+│          [Hủy] [Trả lại]          │
 └───────────────────────────────────┘
 ```
 
@@ -557,8 +566,8 @@ TRA_VE       → Orange (Returned)
 ┌───────────────────────────────────┐
 │ Bổ sung yêu cầu               [×] │
 ├───────────────────────────────────┤
-│ Ngày từ: [2026-05-01]             │
-│ Ngày đến: [2026-05-05]            │
+│ Từ: [01/05/2026, 08:00:00 📅]      │
+│ Đến: [05/05/2026, 17:30:00 📅]     │
 │ Số lần được ra: [3]               │
 │ Lý do (tuỳ chọn):                 │
 │ [_________________________]        │
@@ -593,7 +602,7 @@ Added 2026-07-21 for the vehicle management feature (see `SYSTEM_SPEC.md` → Ve
 
 **Location**: `components/VehicleFormFields.tsx`
 
-- Shared form fields: Loại xe (select: Ô tô / Xe máy / Khác), Hãng, Dòng, Biển số
+- Shared form fields: Loại xe (select: Ô tô / Xe máy / Xe điện / Khác), Hãng, Dòng, Biển số
 - Reused by the Add-Soldier modal (switch-gated section) and `SoldierVehicleModal`
 
 ### `VehicleImagesUpload`
@@ -618,18 +627,18 @@ Added 2026-07-21 for the vehicle management feature (see `SYSTEM_SPEC.md` → Ve
 
 ```typescript
 interface StatusBadgeProps {
-  status: "TRINH" | "CHUA_XU_LY" | "DA_DUYET" | "TU_CHOI" | "TRA_VE" | "DONG_Y";
+  status: "MO_YEU_CAU" | "TRINH" | "CHUA_XU_LY" | "DA_TIEP_NHAN" | "DA_DUYET" | "TRA_VE";
   size?: "sm" | "md" | "lg";
 }
 
 export const StatusBadge: React.FC<StatusBadgeProps> = ({status, size = "md"}) => {
   const statusConfig = {
-    TRINH: {color: "primary", label: "Đang trình"},
+    MO_YEU_CAU: {color: "default", label: "Đang bổ sung"},
+    TRINH: {color: "primary", label: "Đã trình"},
     CHUA_XU_LY: {color: "warning", label: "Chờ xử lý"},
+    DA_TIEP_NHAN: {color: "primary", label: "Đã tiếp nhận"},
     DA_DUYET: {color: "success", label: "Đã duyệt"},
-    TU_CHOI: {color: "danger", label: "Từ chối"},
-    TRA_VE: {color: "warning", label: "Trả về"},
-    DONG_Y: {color: "success", label: "Đồng ý"},
+    TRA_VE: {color: "danger", label: "Trả lại"},
   };
   return <Chip color={statusConfig[status].color} size={size}>
     {statusConfig[status].label}

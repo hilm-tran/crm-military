@@ -14,6 +14,12 @@ This is a template for creating applications using Next.js 14 (app directory) an
 - [Framer Motion](https://www.framer.com/motion/)
 - [next-themes](https://github.com/pacocoursey/next-themes)
 
+## Project Docs
+
+- Specs: [`specs/`](./specs) — `SYSTEM_SPEC.md`, `API_SPEC.md` (incl. Dashboard APIs), `PROJECT_OVERVIEW.md`, `COMPONENT_UI_SPEC.md`, `NGHIEP_VU_HE_THONG_CHI_TIET.md`
+- Deployment (web → S3, desktop exe → GitHub Release via `v*` tag): [`docs/deployment.md`](./docs/deployment.md)
+- Conventions: dates shown as `dd/mm/yyyy` (`lib/date.ts`); leave requests are called "giấy ra vào" in the UI.
+
 ## How to Use
 
 ### Use the template with create-next-app
