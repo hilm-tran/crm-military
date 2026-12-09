@@ -56,6 +56,8 @@
     "@iconify/react": "^6.0.2",
     "@react-aria/ssr": "3.9.10",
     "@react-aria/visually-hidden": "3.8.31",
+    "@tauri-apps/plugin-process": "^2.4.0",
+    "@tauri-apps/plugin-updater": "^2.14.1",
     "clsx": "2.1.1",
     "framer-motion": "^11.18.2",
     "html5-qrcode": "^2.3.8",
