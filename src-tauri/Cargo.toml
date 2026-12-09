@@ -1,6 +1,6 @@
 [package]
 name = "crm-military"
-version = "0.1.0"
+version = "0.2.0"
 description = "Quản lý quân nhân - desktop"
 edition = "2021"
 
@@ -12,7 +12,10 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
+serde_json = "1"
 tauri = { version = "2", features = [] }
+tauri-plugin-process = "2"
+tauri-plugin-updater = { version = "2", default-features = false, features = ["native-tls"] }
 
 [profile.release]
 codegen-units = 1

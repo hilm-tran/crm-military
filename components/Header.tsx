@@ -1,5 +1,6 @@
 "use client";
 
+import DesktopUpdateButton from "@/components/DesktopUpdateButton";
 import { CookieNames } from "@/types/global.enum";
 import { Avatar, Button, Chip, Divider } from "@heroui/react";
 import { Icon } from "@iconify/react";
@@ -83,6 +84,7 @@ export default function Header({ onMenuClick }: { onMenuClick?: () => void }) {
 
       {/* User info */}
       <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+        <DesktopUpdateButton />
         {roleConfig && (
           <Chip className="hidden sm:flex" size="sm" color={roleConfig.color} variant="flat">
             {roleConfig.label}
