@@ -43,7 +43,7 @@ const STATUS_LABEL: Record<string, string> = {
   CHUA_XU_LY: "Chờ xử lý",
   DA_DUYET: "Đã duyệt",
   TU_CHOI: "Từ chối",
-  TRA_VE: "Trả về",
+  TRA_VE: "Trả lại",
 };
 
 const STATUS_COLOR: Record<
@@ -208,7 +208,7 @@ function ApproveModal({ isOpen, onOpenChange, requestId, onSuccess }: ApproveMod
       <ModalContent>
         {(onClose) => (
           <>
-            <ModalHeader>Duyệt đơn</ModalHeader>
+            <ModalHeader>Duyệt giấy phép</ModalHeader>
             <ModalBody>
               <Textarea
                 label="Ghi chú (không bắt buộc)"
@@ -270,11 +270,11 @@ function ReturnModal({ isOpen, onOpenChange, requestId, onSuccess }: ReturnModal
       <ModalContent>
         {(onClose) => (
           <>
-            <ModalHeader>Trả về đơn</ModalHeader>
+            <ModalHeader>Trả lại giấy phép</ModalHeader>
             <ModalBody>
               <Textarea
-                label="Lý do trả về"
-                placeholder="Nhập lý do trả về (bắt buộc)..."
+                label="Lý do trả lại"
+                placeholder="Nhập lý do trả lại (bắt buộc)..."
                 value={reason}
                 onValueChange={setReason}
                 isRequired
@@ -291,7 +291,7 @@ function ReturnModal({ isOpen, onOpenChange, requestId, onSuccess }: ReturnModal
                 isDisabled={!reason.trim()}
                 onPress={() => handleSubmit(onClose)}
               >
-                Trả về
+                Trả lại
               </Button>
             </ModalFooter>
           </>
@@ -559,7 +559,7 @@ export default function RequestPage() {
         variant="flat"
         onPress={() => openReturn(req.id)}
       >
-        Trả về
+        Trả lại
       </Button>
       <Button
         size="sm"
@@ -575,7 +575,7 @@ export default function RequestPage() {
   const PendingTable = () => (
     <>
       <div className="hidden sm:block">
-        <Table aria-label="Đơn chờ duyệt">
+        <Table aria-label="Giấy phép chờ duyệt">
           <TableHeader>
             <TableColumn>STT</TableColumn>
             <TableColumn>NHÂN SỰ</TableColumn>
@@ -600,7 +600,7 @@ export default function RequestPage() {
                 ? (
                   <TableRow>
                     <TableCell className="text-center text-default-400 py-8" colSpan={7}>
-                      Không có đơn chờ duyệt
+                      Không có giấy phép chờ duyệt
                     </TableCell>
                   </TableRow>
                 )
@@ -636,7 +636,7 @@ export default function RequestPage() {
           ))
         ) : pendingRequests.length === 0 ? (
           <p className="text-center text-default-400 py-8">
-            Không có đơn chờ duyệt
+            Không có giấy phép chờ duyệt
           </p>
         ) : (
           pendingRequests.map((req) => (
@@ -697,7 +697,7 @@ export default function RequestPage() {
   const MyTable = () => (
     <>
       <div className="hidden sm:block">
-        <Table aria-label="Đơn của tôi">
+        <Table aria-label="Giấy phép của tôi">
           <TableHeader>
             <TableColumn>STT</TableColumn>
             <TableColumn>THỜI GIAN</TableColumn>
@@ -721,7 +721,7 @@ export default function RequestPage() {
                 ? (
                   <TableRow>
                     <TableCell className="text-center text-default-400 py-8" colSpan={6}>
-                      Chưa có đơn nào
+                      Chưa có giấy phép nào
                     </TableCell>
                   </TableRow>
                 )
@@ -755,7 +755,7 @@ export default function RequestPage() {
             </Card>
           ))
         ) : myRequests.length === 0 ? (
-          <p className="text-center text-default-400 py-8">Chưa có đơn nào</p>
+          <p className="text-center text-default-400 py-8">Chưa có giấy phép nào</p>
         ) : (
           myRequests.map((req) => (
             <Card key={req.id} className="p-4">
@@ -799,7 +799,7 @@ export default function RequestPage() {
         <Tab key="pending" title={`Chờ tôi duyệt (${pendingRequests.length})`}>
           <PendingTable />
         </Tab>
-        <Tab key="my" title={`Đơn của tôi (${myRequests.length})`}>
+        <Tab key="my" title={`Giấy phép của tôi (${myRequests.length})`}>
           <MyTable />
         </Tab>
       </Tabs>

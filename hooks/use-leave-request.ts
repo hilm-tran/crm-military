@@ -93,7 +93,7 @@ export const useLeaveRequest = () => {
       console.error("Get My Leave Requests Error:", error);
       addToast({
         title: "Lỗi",
-        description: error.message || "Không thể tải danh sách đơn của tôi",
+        description: error.message || "Không thể tải danh sách giấy phép của tôi",
         color: "danger",
       });
       throw error;
@@ -121,7 +121,7 @@ export const useLeaveRequest = () => {
       console.error("Get Leave Request Error:", error);
       addToast({
         title: "Lỗi",
-        description: error.message || "Không thể tải thông tin đơn",
+        description: error.message || "Không thể tải thông tin giấy phép",
         color: "danger",
       });
       throw error;
@@ -153,7 +153,7 @@ export const useLeaveRequest = () => {
 
       addToast({
         title: "Thành công",
-        description: "Đã tiếp nhận đơn",
+        description: "Đã tiếp nhận giấy phép",
         color: "success",
       });
 
@@ -162,7 +162,7 @@ export const useLeaveRequest = () => {
       console.error("Accept Leave Request Error:", error);
       addToast({
         title: "Lỗi",
-        description: error.message || "Không thể tiếp nhận đơn",
+        description: error.message || "Không thể tiếp nhận giấy phép",
         color: "danger",
       });
       throw error;
@@ -179,7 +179,7 @@ export const useLeaveRequest = () => {
 
         addToast({
           title: "Thành công",
-          description: "Đã duyệt đơn",
+          description: "Đã duyệt giấy phép",
           color: "success",
         });
 
@@ -188,7 +188,7 @@ export const useLeaveRequest = () => {
         console.error("Approve Leave Request Error:", error);
         addToast({
           title: "Lỗi",
-          description: error.message || "Không thể duyệt đơn",
+          description: error.message || "Không thể duyệt giấy phép",
           color: "danger",
         });
         throw error;
@@ -207,7 +207,7 @@ export const useLeaveRequest = () => {
 
         addToast({
           title: "Thành công",
-          description: "Đã trả về đơn",
+          description: "Đã trả lại giấy phép",
           color: "success",
         });
 
@@ -216,7 +216,7 @@ export const useLeaveRequest = () => {
         console.error("Return Leave Request Error:", error);
         addToast({
           title: "Lỗi",
-          description: error.message || "Không thể trả về đơn",
+          description: error.message || "Không thể trả lại giấy phép",
           color: "danger",
         });
         throw error;
@@ -238,7 +238,7 @@ export const useLeaveRequest = () => {
 
         addToast({
           title: "Thành công",
-          description: "Đã sửa đơn",
+          description: "Đã sửa giấy phép",
           color: "success",
         });
 
@@ -247,7 +247,7 @@ export const useLeaveRequest = () => {
         console.error("Edit Leave Request Error:", error);
         addToast({
           title: "Lỗi",
-          description: error.message || "Không thể sửa đơn",
+          description: error.message || "Không thể sửa giấy phép",
           color: "danger",
         });
         throw error;
@@ -265,7 +265,7 @@ export const useLeaveRequest = () => {
 
       addToast({
         title: "Thành công",
-        description: "Đã trình lại đơn",
+        description: "Đã trình lại giấy phép",
         color: "success",
       });
 
@@ -274,7 +274,7 @@ export const useLeaveRequest = () => {
       console.error("Resubmit Leave Request Error:", error);
       addToast({
         title: "Lỗi",
-        description: error.message || "Không thể trình lại đơn",
+        description: error.message || "Không thể trình lại giấy phép",
         color: "danger",
       });
       throw error;
@@ -291,7 +291,7 @@ export const useLeaveRequest = () => {
 
         addToast({
           title: "Thành công",
-          description: "Đã bổ sung đơn",
+          description: "Đã bổ sung giấy phép",
           color: "success",
         });
 
@@ -300,7 +300,7 @@ export const useLeaveRequest = () => {
         console.error("Supplement Leave Request Error:", error);
         addToast({
           title: "Lỗi",
-          description: error.message || "Không thể bổ sung đơn",
+          description: error.message || "Không thể bổ sung giấy phép",
           color: "danger",
         });
         throw error;

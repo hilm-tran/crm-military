@@ -330,7 +330,7 @@ export default function SubmissionGroupsPage() {
       <PageHeader
         icon="mdi:account-multiple-outline"
         title="Nhóm trình"
-        subtitle="Nhóm người dùng tham gia phê duyệt đơn"
+        subtitle="Nhóm người dùng tham gia phê duyệt giấy phép"
       />
 
       <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 sm:items-center sm:justify-between">
