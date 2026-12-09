@@ -68,7 +68,7 @@ export const useLeaveRequest = () => {
 
         addToast({
           title: "Thành công",
-          description: "Đã tạo đơn nghỉ phép",
+          description: "Đã tạo giấy ra vào",
           color: "success",
         });
 
@@ -77,7 +77,7 @@ export const useLeaveRequest = () => {
         console.error("Create Leave Request Error:", error);
         addToast({
           title: "Lỗi",
-          description: error.message || "Không thể tạo đơn nghỉ phép",
+          description: error.message || "Không thể tạo giấy ra vào",
           color: "danger",
         });
         throw error;

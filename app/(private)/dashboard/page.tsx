@@ -146,7 +146,7 @@ export default function DashboardPage() {
       <div>
         <h1 className="text-2xl font-semibold text-foreground">Dashboard</h1>
         <p className="text-sm text-default-500">
-          Tổng quan quân số &amp; nghỉ phép
+          Tổng quan quân số &amp; giấy ra vào
         </p>
       </div>
 
@@ -193,7 +193,7 @@ export default function DashboardPage() {
 
         <StatCard
           color="secondary"
-          description="Số yêu cầu nghỉ phép đang chờ bạn xử lý"
+          description="Số giấy ra vào đang chờ bạn xử lý"
           icon="mdi:file-clock-outline"
           label="Yêu cầu chờ duyệt"
           value={pendingLeaveRequests}

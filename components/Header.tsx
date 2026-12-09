@@ -12,7 +12,7 @@ const PAGE_TITLES: Record<string, string> = {
   "/dashboard": "Dashboard",
   "/soldiers": "Danh sách quân nhân",
   "/add-soldier": "Thêm quân nhân",
-  "/requests": "Quản lý nghỉ phép",
+  "/requests": "Quản lý giấy ra vào",
   "/history": "Lịch sử ra vào",
   "/scan": "Quét QR cổng",
   "/units": "Quản lý đơn vị",

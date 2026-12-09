@@ -112,7 +112,7 @@ function CreateLeaveModal({ isOpen, onOpenChange, onSuccess }: CreateModalProps)
       <ModalContent>
         {(onClose) => (
           <>
-            <ModalHeader>Tạo đơn nghỉ phép</ModalHeader>
+            <ModalHeader>Tạo giấy ra vào</ModalHeader>
             <ModalBody className="gap-3">
               <div className="flex flex-col sm:flex-row gap-3">
                 <DateInput
@@ -138,7 +138,7 @@ function CreateLeaveModal({ isOpen, onOpenChange, onSuccess }: CreateModalProps)
               />
               <Textarea
                 label="Lý do (không bắt buộc)"
-                placeholder="Nhập lý do nghỉ..."
+                placeholder="Nhập lý do..."
                 value={reason}
                 onValueChange={setReason}
               />
@@ -153,7 +153,7 @@ function CreateLeaveModal({ isOpen, onOpenChange, onSuccess }: CreateModalProps)
                 isDisabled={!leaveFrom || !leaveTo}
                 onPress={() => handleSubmit(onClose)}
               >
-                Tạo đơn
+                Tạo
               </Button>
             </ModalFooter>
           </>
@@ -319,12 +319,12 @@ function DetailModal({ isOpen, onOpenChange, request }: DetailModalProps) {
       <ModalContent>
         {(onClose) => (
           <>
-            <ModalHeader>Chi tiết đơn nghỉ phép</ModalHeader>
+            <ModalHeader>Chi tiết giấy ra vào</ModalHeader>
             <ModalBody className="gap-4">
               {/* Request info */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
                 <div>
-                  <span className="text-default-500">Thời gian nghỉ:</span>
+                  <span className="text-default-500">Thời gian:</span>
                   <p className="font-medium">
                     {formatDate(request.leaveFrom)} → {formatDate(request.leaveTo)}
                   </p>
@@ -771,11 +771,11 @@ export default function RequestPage() {
     <div className="p-4 sm:p-6 space-y-4">
       <PageHeader
         icon="mdi:file-document-edit-outline"
-        title="Quản lý nghỉ phép"
-        subtitle="Theo dõi, trình và phê duyệt đơn nghỉ phép"
+        title="Quản lý giấy ra vào"
+        subtitle="Theo dõi, trình và phê duyệt giấy ra vào"
         action={
           <Button className="w-full sm:w-auto" color="primary" onPress={createModal.onOpen} startContent={<Icon icon="mdi:plus" />}>
-            Tạo đơn nghỉ phép
+            Tạo
           </Button>
         }
       />

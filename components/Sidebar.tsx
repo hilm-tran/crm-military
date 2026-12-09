@@ -42,7 +42,7 @@ const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
     items: [
       {
         href: "/requests",
-        label: "Đơn nghỉ phép",
+        label: "Giấy ra vào",
         icon: "mdi:file-document-edit-outline",
       },
     ],

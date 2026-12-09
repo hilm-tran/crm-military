@@ -68,7 +68,7 @@ function LoginForm() {
             Hệ thống quản lý &amp; kiểm soát ra vào doanh trại
           </h1>
           <p className="mt-4 text-sm leading-relaxed text-white/60">
-            Quản lý quân số, phê duyệt nghỉ phép và giám sát ra vào cổng theo thời
+            Quản lý quân số, phê duyệt giấy ra vào và giám sát ra vào cổng theo thời
             gian thực — tập trung, minh bạch, đúng phân cấp chỉ huy.
           </p>
         </div>
