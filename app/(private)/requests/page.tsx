@@ -61,6 +61,13 @@ const STATUS_COLOR: Record<
   TRA_VE: "danger",
 };
 
+// BE round is "<major>.<step>" (e.g. "1.0002"); only the major number is shown.
+function formatRound(round?: string | null) {
+  if (!round) return "—";
+
+  return round.split(".")[0];
+}
+
 function StatusChip({ status }: { status: string }) {
   return (
     <Chip
@@ -362,7 +369,7 @@ function DetailModal({ isOpen, onOpenChange, request }: DetailModalProps) {
                 </div>
                 <div>
                   <span className="text-default-500">Vòng hiện tại:</span>
-                  <p className="font-medium">{request.currentRound}</p>
+                  <p className="font-medium">{formatRound(request.currentRound)}</p>
                 </div>
                 <div>
                   <span className="text-default-500">Người duyệt hiện tại:</span>
@@ -620,7 +627,7 @@ export default function RequestPage() {
                         {formatDateTime(req.leaveFrom, true)} → {formatDateTime(req.leaveTo, true)}
                       </TableCell>
                       <TableCell>{req.allowedOutCount}</TableCell>
-                      <TableCell>{req.currentRound}</TableCell>
+                      <TableCell>{formatRound(req.currentRound)}</TableCell>
                       <TableCell>
                         <StatusChip status={req.status} />
                       </TableCell>
@@ -658,7 +665,7 @@ export default function RequestPage() {
                   Thời gian: {formatDateTime(req.leaveFrom, true)} → {formatDateTime(req.leaveTo, true)}
                 </p>
                 <p>
-                  Số lần ra: {req.allowedOutCount} · Vòng: {req.currentRound}
+                  Số lần ra: {req.allowedOutCount} · Vòng: {formatRound(req.currentRound)}
                 </p>
               </div>
               <div className="mt-3">
@@ -740,7 +747,7 @@ export default function RequestPage() {
                       <TableCell>
                         {req.allowedOutCount} / {req.usedOutCount ?? 0}
                       </TableCell>
-                      <TableCell>{req.currentRound}</TableCell>
+                      <TableCell>{formatRound(req.currentRound)}</TableCell>
                       <TableCell>
                         <StatusChip status={req.status} />
                       </TableCell>
@@ -772,7 +779,7 @@ export default function RequestPage() {
                 <StatusChip status={req.status} />
               </div>
               <p className="mt-2 text-xs text-default-500">
-                Số lần ra/đã ra: {req.allowedOutCount} / {req.usedOutCount ?? 0} · Vòng: {req.currentRound}
+                Số lần ra/đã ra: {req.allowedOutCount} / {req.usedOutCount ?? 0} · Vòng: {formatRound(req.currentRound)}
               </p>
               <div className="mt-3">
                 <MyActions req={req} />
