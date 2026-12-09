@@ -1,6 +1,6 @@
 [package]
 name = "crm-military"
-version = "0.2.1"
+version = "0.3.0"
 description = "Quản lý quân nhân - desktop"
 edition = "2021"
 
