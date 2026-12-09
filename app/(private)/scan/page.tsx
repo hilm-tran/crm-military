@@ -37,6 +37,36 @@ const VEHICLE_TYPE_LABEL: Record<string, string> = {
   OTHER: "Khác",
 };
 
+const DIRECTION_LABEL: Record<"VAO" | "RA", string> = {
+  VAO: "Vào",
+  RA: "Ra",
+};
+
+const DIRECTION_CONFIG = {
+  VAO: {
+    label: "Chiều VÀO doanh trại",
+    icon: "mdi:login",
+    className: "bg-success-100 text-success-700 border-success-300",
+  },
+  RA: {
+    label: "Chiều RA khỏi doanh trại",
+    icon: "mdi:logout",
+    className: "bg-warning-100 text-warning-700 border-warning-300",
+  },
+};
+
+const statusLabel = (
+  status: ScanResult["status"],
+  direction?: "VAO" | "RA",
+) => {
+  const gate = direction ? DIRECTION_LABEL[direction].toLowerCase() : "ra/vào";
+
+  if (status === "DONG_Y") return `Đồng ý ${gate} cổng`;
+  if (status === "TU_CHOI") return `Từ chối ${gate} cổng`;
+
+  return STATUS_CONFIG[status]?.label ?? status;
+};
+
 const STATUS_CONFIG = {
   DONG_Y: {
     label: "Đồng ý ra cổng",
@@ -319,6 +349,10 @@ export default function ScanPage() {
     setResult((r) => r && { ...r, status: "TU_CHOI" });
   };
 
+  const vehicleImages = (result?.vehicle?.imageUrls ?? [])
+    .map((u) => resolveImageUrl(u))
+    .filter((u): u is string => Boolean(u));
+
   return (
     <div className="p-4 sm:p-6 max-w-2xl mx-auto space-y-6">
       <PageHeader
@@ -357,9 +391,7 @@ export default function ScanPage() {
                   size="lg"
                   variant="flat"
                 >
-                  {result.direction === "VAO" && result.status === "DONG_Y"
-                    ? "Đồng ý vào cổng"
-                    : (STATUS_CONFIG[result.status]?.label ?? result.status)}
+                  {statusLabel(result.status, result.direction)}
                 </Chip>
                 {result.name && (
                   <p className="mt-1 font-semibold text-lg">{result.name}</p>
@@ -373,6 +405,28 @@ export default function ScanPage() {
                 </p>
               </div>
             </div>
+
+            {result.type !== "UNKNOWN" && (
+              <div
+                className={`flex items-center justify-center gap-2 rounded-lg border-2 py-3 text-lg font-bold ${
+                  result.direction
+                    ? DIRECTION_CONFIG[result.direction].className
+                    : "bg-default-100 text-default-600 border-default-300"
+                }`}
+              >
+                <Icon
+                  className="text-2xl"
+                  icon={
+                    result.direction
+                      ? DIRECTION_CONFIG[result.direction].icon
+                      : "mdi:swap-horizontal"
+                  }
+                />
+                {result.direction
+                  ? DIRECTION_CONFIG[result.direction].label
+                  : "Chưa xác định chiều ra/vào"}
+              </div>
+            )}
 
             {result.reason && (
               <p className="text-sm text-default-600 bg-content1 rounded p-2 border border-divider">
@@ -394,13 +448,31 @@ export default function ScanPage() {
                 <p className="font-mono text-default-600">
                   Biển số: {result.vehicle.licensePlate}
                 </p>
+                {vehicleImages.length > 0 ? (
+                  <div className="grid grid-cols-3 gap-2 pt-2">
+                    {vehicleImages.map((url) => (
+                      <a key={url} href={url} rel="noreferrer" target="_blank">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          alt={`Ảnh xe ${result.vehicle?.licensePlate ?? ""}`}
+                          className="w-full aspect-square object-cover rounded-md border border-divider hover:opacity-80"
+                          src={url}
+                        />
+                      </a>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-xs text-default-400 pt-1">
+                    Chưa có ảnh phương tiện
+                  </p>
+                )}
               </div>
             )}
 
             {result.type === "CITIZEN" && result.status === "DANG_XU_LY" && (
               <div className="flex gap-2">
                 <Button color="success" onPress={handleApprove}>
-                  Cho vào
+                  {result.direction === "RA" ? "Cho ra" : "Cho vào"}
                 </Button>
                 <Button color="danger" variant="flat" onPress={handleReject}>
                   Từ chối
