@@ -54,6 +54,7 @@
     "@heroui/user": "2.2.26",
     "@hookform/resolvers": "^5.2.2",
     "@iconify/react": "^6.0.2",
+    "@react-aria/i18n": "^3.12.16",
     "@react-aria/ssr": "3.9.10",
     "@react-aria/visually-hidden": "3.8.31",
     "@tauri-apps/plugin-process": "^2.4.0",

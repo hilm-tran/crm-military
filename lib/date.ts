@@ -1,4 +1,4 @@
-// App-wide date display format: dd/mm/yyyy (and dd/mm/yyyy HH:mm for timestamps).
+// App-wide date display format: dd/mm/yyyy (and dd/mm/yyyy HH:mm[:ss] for timestamps).
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
@@ -26,11 +26,16 @@ export function formatDate(value?: string | null): string {
   return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`;
 }
 
-export function formatDateTime(value?: string | null): string {
+export function formatDateTime(
+  value?: string | null,
+  withSeconds = false,
+): string {
   if (!value) return "—";
   const d = toDate(value);
 
   if (!d) return value;
 
-  return `${formatDate(value)} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  const time = `${pad(d.getHours())}:${pad(d.getMinutes())}${withSeconds ? `:${pad(d.getSeconds())}` : ""}`;
+
+  return `${formatDate(value)} ${time}`;
 }

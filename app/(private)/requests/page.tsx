@@ -30,10 +30,11 @@ import {
   Textarea,
   useDisclosure,
 } from "@heroui/react";
-import { CalendarDate, parseDate } from "@internationalized/date";
+import { CalendarDateTime } from "@internationalized/date";
+import { I18nProvider } from "@react-aria/i18n";
 import { Icon } from "@iconify/react";
 import { useCallback, useEffect, useState } from "react";
-import { formatDate, formatDateTime } from "@/lib/date";
+import { formatDateTime } from "@/lib/date";
 
 // ─── Status helpers ──────────────────────────────────────────────────────────
 
@@ -78,14 +79,15 @@ interface CreateModalProps {
 
 function CreateLeaveModal({ isOpen, onOpenChange, onSuccess }: CreateModalProps) {
   const { createLeaveRequest } = useLeaveRequest();
-  const [leaveFrom, setLeaveFrom] = useState<CalendarDate | null>(null);
-  const [leaveTo, setLeaveTo] = useState<CalendarDate | null>(null);
+  const [leaveFrom, setLeaveFrom] = useState<CalendarDateTime | null>(null);
+  const [leaveTo, setLeaveTo] = useState<CalendarDateTime | null>(null);
+  const isRangeInvalid = !!leaveFrom && !!leaveTo && leaveTo.compare(leaveFrom) <= 0;
   const [allowedOutCount, setAllowedOutCount] = useState(1);
   const [reason, setReason] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleSubmit = async (onClose: () => void) => {
-    if (!leaveFrom || !leaveTo) return;
+    if (!leaveFrom || !leaveTo || isRangeInvalid) return;
     try {
       setIsSubmitting(true);
       await createLeaveRequest({
@@ -114,22 +116,31 @@ function CreateLeaveModal({ isOpen, onOpenChange, onSuccess }: CreateModalProps)
           <>
             <ModalHeader>Tạo giấy ra vào</ModalHeader>
             <ModalBody className="gap-3">
-              <div className="flex flex-col sm:flex-row gap-3">
+              {/* en-GB: "dd/mm/yyyy, HH:mm:ss" (vi-VN would put the time before the date) */}
+              <I18nProvider locale="en-GB">
+              <div className="flex flex-col gap-3">
                 <DateInput
                   shouldForceLeadingZeros
-                  label="Ngày bắt đầu"
+                  granularity="second"
+                  hourCycle={24}
+                  label="Thời gian bắt đầu"
                   value={leaveFrom}
                   onChange={setLeaveFrom}
                   isRequired
                 />
                 <DateInput
                   shouldForceLeadingZeros
-                  label="Ngày kết thúc"
+                  granularity="second"
+                  hourCycle={24}
+                  label="Thời gian kết thúc"
+                  isInvalid={isRangeInvalid}
+                  errorMessage="Thời gian kết thúc phải sau thời gian bắt đầu"
                   value={leaveTo}
                   onChange={setLeaveTo}
                   isRequired
                 />
               </div>
+              </I18nProvider>
               <NumberInput
                 label="Số lần được phép ra"
                 value={allowedOutCount}
@@ -150,7 +161,7 @@ function CreateLeaveModal({ isOpen, onOpenChange, onSuccess }: CreateModalProps)
               <Button
                 color="primary"
                 isLoading={isSubmitting}
-                isDisabled={!leaveFrom || !leaveTo}
+                isDisabled={!leaveFrom || !leaveTo || isRangeInvalid}
                 onPress={() => handleSubmit(onClose)}
               >
                 Tạo
@@ -326,7 +337,7 @@ function DetailModal({ isOpen, onOpenChange, request }: DetailModalProps) {
                 <div>
                   <span className="text-default-500">Thời gian:</span>
                   <p className="font-medium">
-                    {formatDate(request.leaveFrom)} → {formatDate(request.leaveTo)}
+                    {formatDateTime(request.leaveFrom, true)} → {formatDateTime(request.leaveTo, true)}
                   </p>
                 </div>
                 <div>
@@ -600,7 +611,7 @@ export default function RequestPage() {
                         {personnelLabel(req)}
                       </TableCell>
                       <TableCell>
-                        {formatDate(req.leaveFrom)} → {formatDate(req.leaveTo)}
+                        {formatDateTime(req.leaveFrom, true)} → {formatDateTime(req.leaveTo, true)}
                       </TableCell>
                       <TableCell>{req.allowedOutCount}</TableCell>
                       <TableCell>{req.currentRound}</TableCell>
@@ -638,7 +649,7 @@ export default function RequestPage() {
               </div>
               <div className="mt-2 text-xs text-default-500 space-y-0.5">
                 <p>
-                  Thời gian: {formatDate(req.leaveFrom)} → {formatDate(req.leaveTo)}
+                  Thời gian: {formatDateTime(req.leaveFrom, true)} → {formatDateTime(req.leaveTo, true)}
                 </p>
                 <p>
                   Số lần ra: {req.allowedOutCount} · Vòng: {req.currentRound}
@@ -718,7 +729,7 @@ export default function RequestPage() {
                     <TableRow key={req.id}>
                       <TableCell>{i + 1}</TableCell>
                       <TableCell>
-                        {formatDate(req.leaveFrom)} → {formatDate(req.leaveTo)}
+                        {formatDateTime(req.leaveFrom, true)} → {formatDateTime(req.leaveTo, true)}
                       </TableCell>
                       <TableCell>
                         {req.allowedOutCount} / {req.usedOutCount ?? 0}
@@ -750,7 +761,7 @@ export default function RequestPage() {
             <Card key={req.id} className="p-4">
               <div className="flex items-start justify-between gap-3">
                 <p className="text-sm font-medium">
-                  {formatDate(req.leaveFrom)} → {formatDate(req.leaveTo)}
+                  {formatDateTime(req.leaveFrom, true)} → {formatDateTime(req.leaveTo, true)}
                 </p>
                 <StatusChip status={req.status} />
               </div>
