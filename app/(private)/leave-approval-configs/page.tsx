@@ -264,7 +264,7 @@ export default function LeaveApprovalConfigsPage() {
       <PageHeader
         icon="mdi:cog-outline"
         title="Cấu hình phê duyệt"
-        subtitle="Giới hạn số ngày nghỉ tối đa theo chức vụ"
+        subtitle="Giới hạn số ngày ra ngoài tối đa theo chức vụ"
       />
 
       <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 sm:items-center sm:justify-between">

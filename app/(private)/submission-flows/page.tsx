@@ -111,7 +111,7 @@ function FlowFormModal({ isOpen, onOpenChange, editing, groups, onSuccess }: For
               />
               <Input
                 label="Tên luồng"
-                placeholder="VD: Luồng phê duyệt nghỉ phép"
+                placeholder="VD: Luồng phê duyệt giấy ra vào"
                 value={name}
                 onValueChange={setName}
                 isRequired
