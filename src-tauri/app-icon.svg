@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <!-- App mark: shield (unit) + star (army) + rank chevrons (personnel), in the theme's olive/brass. -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3B4A24"/>
+      <stop offset="1" stop-color="#1A2111"/>
+    </linearGradient>
+    <linearGradient id="shield" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#62793C"/>
+      <stop offset="1" stop-color="#2E3A1C"/>
+    </linearGradient>
+    <linearGradient id="brass" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#E9CD8B"/>
+      <stop offset="1" stop-color="#C99735"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1024" height="1024" rx="224" fill="url(#bg)"/>
+
+  <!-- Shield -->
+  <path d="M512 112 L832 220 V500 C832 700 700 840 512 920 C324 840 192 700 192 500 V220 Z"
+        fill="url(#shield)" stroke="url(#brass)" stroke-width="40" stroke-linejoin="round"/>
+
+  <!-- Five-point star -->
+  <path d="M512 232 L557 371 L703 371 L585 457 L630 596 L512 510 L394 596 L439 457 L321 371 L467 371 Z"
+        fill="url(#brass)"/>
+
+  <!-- Rank chevrons -->
+  <path d="M352 650 L512 730 L672 650" fill="none" stroke="url(#brass)" stroke-width="44"
+        stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M392 744 L512 804 L632 744" fill="none" stroke="url(#brass)" stroke-width="40"
+        stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
