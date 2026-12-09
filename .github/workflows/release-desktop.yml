@@ -1,0 +1,47 @@
+name: Release desktop app
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      # package-lock.json is gitignored in this repo, so npm ci cannot be used.
+      - run: npm install
+
+      - name: Build Tauri NSIS installer
+        env:
+          # Set in repo Settings → Secrets and variables → Actions → Variables.
+          NEXT_PUBLIC_BASE_API: ${{ vars.NEXT_PUBLIC_BASE_API }}
+        run: npm run tauri build -- --bundles nsis
+
+      # Fixed-name copy so .../releases/latest/download/QuanLyQuanNhan_x64-setup.exe never changes.
+      - name: Add fixed-name installer copy
+        shell: bash
+        run: cp src-tauri/target/release/bundle/nsis/*_x64-setup.exe src-tauri/target/release/bundle/nsis/QuanLyQuanNhan_x64-setup.exe
+
+      - name: Upload installer to GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: src-tauri/target/release/bundle/nsis/*-setup.exe
+          generate_release_notes: true
