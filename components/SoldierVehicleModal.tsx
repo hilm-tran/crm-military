@@ -145,7 +145,6 @@ export const SoldierVehicleModal: React.FC<SoldierVehicleModalProps> = ({
             <>
               <ModalHeader>
                 Phương tiện của {soldier?.fullName}
-                {soldier?.code ? ` (${soldier.code})` : ""}
               </ModalHeader>
               <ModalBody className="gap-4">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
