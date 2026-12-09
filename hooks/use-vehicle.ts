@@ -7,6 +7,7 @@ import { PaginatedResponse } from "@/types/api";
 export const VEHICLE_TYPE_OPTIONS = [
   { code: "CAR", name: "Ô tô" },
   { code: "MOTORBIKE", name: "Xe máy" },
+  { code: "EV", name: "Xe điện" },
   { code: "OTHER", name: "Khác" },
 ] as const;
 

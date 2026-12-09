@@ -15,7 +15,7 @@ import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 
 import { PageHeader } from "@/components/PageHeader";
 import { useQRScan } from "@/hooks/use-qr-scan";
-import { VehicleResponse } from "@/hooks/use-vehicle";
+import { VEHICLE_TYPE_OPTIONS, VehicleResponse } from "@/hooks/use-vehicle";
 import { resolveImageUrl } from "@/lib/image-url";
 
 type ScanState = "idle" | "scanning" | "processing" | "result";
@@ -31,11 +31,9 @@ interface ScanResult {
   vehicle?: VehicleResponse | null;
 }
 
-const VEHICLE_TYPE_LABEL: Record<string, string> = {
-  CAR: "Ô tô",
-  MOTORBIKE: "Xe máy",
-  OTHER: "Khác",
-};
+const VEHICLE_TYPE_LABEL: Record<string, string> = Object.fromEntries(
+  VEHICLE_TYPE_OPTIONS.map((o) => [o.code, o.name]),
+);
 
 const DIRECTION_LABEL: Record<"VAO" | "RA", string> = {
   VAO: "Vào",
