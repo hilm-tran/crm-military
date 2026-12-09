@@ -790,7 +790,24 @@ Accept-Language: vi
 
 **Purpose**: Check user's approval authority (quyền duyệt)
 
-> Not called by the FE yet.
+**Query**: `leaveRequestId` (optional)
+
+**Response** (`data`):
+
+```json
+{
+  "canApprove": false,
+  "leaveRequestId": 7967125444146863,
+  "militaryPosition": "TRUNG_DOI_TRUONG",
+  "maxApprovalDays": 7,
+  "requestedDays": 36,
+  "reason": "Yêu cầu thuộc thẩm quyền phê duyệt của cấp trên!"
+}
+```
+
+`maxApprovalDays` is `null` when the position has no applicable approval config (then `canApprove` is `false`). Days are calendar days touched by the leave window.
+
+> **FE usage (2026-12-10)**: the "Chờ tôi duyệt" tab calls this once per pending request, **sequentially** (parallel calls would cold-start several Lambdas). When `canApprove === false` the "Duyệt" button is hidden, "Trình tiếp" is emphasised and a hint is shown ("Vượt hạn mức duyệt (requested/max ngày) — cần trình cấp trên", or `reason` when there is no limit). If the call fails, all actions stay visible — the BE still rejects an approval over the limit (`MIL00045` / `MIL00043`).
 
 ---
 

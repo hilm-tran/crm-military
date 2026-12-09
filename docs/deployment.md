@@ -28,6 +28,7 @@ AWS CLI: on the dev Mac use profile `military` (`export AWS_PROFILE=military AWS
   2. Commit to `main`, then push a tag: `git tag vX.Y.Z && git push origin vX.Y.Z`.
   3. GitHub Actions `.github/workflows/release-desktop.yml` (windows-latest) builds the NSIS installer, signs it (`TAURI_SIGNING_PRIVATE_KEY` secret) and uploads `*_x64-setup.exe`, a fixed-name `QuanLyQuanNhan_x64-setup.exe` and `latest.json` to the GitHub Release (~15–20 min).
 - The in-app "cập nhật" button (`components/DesktopUpdateButton.tsx`) reads `releases/latest/download/latest.json`, so installed apps see the new version once the release is published.
+- **Don't overlap releases**: GitHub marks the most recently *published* release as "latest". If `vA` is still building when `vB` is pushed and `vA` finishes last, `latest.json` points back to `vA` and apps never see `vB`. Wait for the previous release run to complete before pushing the next tag (an unpushed local tag can be moved with `git tag -f vX.Y.Z HEAD` to include later commits).
 
 ## Bucket Configuration (one-time, already applied)
 - Static website hosting enabled: index document `index.html`, error document `404.html`

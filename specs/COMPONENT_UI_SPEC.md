@@ -103,6 +103,7 @@ interface HeaderProps {
 
 - Search input (debounced, searches soldiers + requests)
 - User avatar with dropdown (Profile, Settings, Logout)
+- Role chip: `ROLE_SYSTEM_ADMIN` "Quản trị hệ thống", `ROLE_ADMIN_UNIT` "Quản lý đơn vị", `ROLE_USER` "Quân nhân", `ROLE_MODERATOR` "Kiểm soát viên"
 - Responsive design
 - Sticky top positioning
 
@@ -311,6 +312,8 @@ interface StatCardProps {
   - QR Code (image)
   - Actions (view, edit, delete)
 
+- **QR dialog** (click a QR): enlarged QR, personnel code, "Nguồn mã QR" (`qrSource`: `SYSTEM` "Hệ thống tự tạo" / `EXTERNAL` "Nhập từ bên ngoài") and "Tải xuống QR" (`qr-<code>.png`)
+
 - **SoldierTableRow**: Individual row, columns:
 
   - QRCodeCell: Generates QR from `qrCode` string using `qrcode` library
@@ -421,6 +424,8 @@ interface StatCardProps {
 **Purpose**: Manage leave requests ("giấy ra vào") with approval workflow
 
 > **Wording (2026-12-09)**: page title "Quản lý giấy ra vào"; create button "Tạo" (header + dialog); tabs "Chờ tôi duyệt" / "Giấy phép của tôi"; dialogs "Tạo giấy ra vào", "Duyệt giấy phép", "Trả lại giấy phép", "Chi tiết giấy ra vào"; "Trả về" is shown as "Trả lại". The diagrams below are original mockups.
+
+**Pending actions** ("Chờ tôi duyệt"): Chi tiết · Tiếp nhận · Duyệt · Trả lại · Trình tiếp. "Duyệt" is hidden when `GET /api/leave-requests/approval-capability?leaveRequestId=` returns `canApprove: false` (checked sequentially per row); "Trình tiếp" is then solid and a hint shows the limit / reason.
 
 **Create dialog** (`size="2xl"`): "Thời gian bắt đầu" / "Thời gian kết thúc" side by side (stacked on mobile) — `DatePicker` with calendar popover, `granularity="second"`, 24h, `dd/mm/yyyy, HH:mm:ss` (wrapped in `I18nProvider locale="en-GB"` so the date comes before the time); end must be after start. Then "Số lần được phép ra" and "Lý do".
 
@@ -595,6 +600,7 @@ Added 2026-07-21 for the vehicle management feature (see `SYSTEM_SPEC.md` → Ve
 **Location**: `components/SoldierVehicleModal.tsx`
 
 - Opened from the per-soldier "Phương tiện" action on `SoldierTable`
+- Title: "Phương tiện của <họ tên>" (the personnel code is not shown in the title)
 - View / create / edit / delete a single soldier's vehicle + images
 - Uses `getVehicleByPersonnelId`, `attachVehicle`, `updateVehicle`, `deleteVehicle`
 

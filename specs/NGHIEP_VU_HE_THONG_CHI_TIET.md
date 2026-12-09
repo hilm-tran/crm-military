@@ -11,7 +11,7 @@
 - `ROLE_ADMIN_REGION`: quản lý theo phạm vi quân khu.
 - `ROLE_ADMIN_UNIT`: quản lý theo phạm vi đơn vị.
 - `ROLE_USER`: người dùng thường, phạm vi cá nhân.
-- `ROLE_MODERATOR`: đã khai báo vai trò, hiện chưa có nghiệp vụ nổi bật riêng.
+- `ROLE_MODERATOR`: đã khai báo vai trò (gán khi đăng ký với `role: "mod"`), hiện chưa có nghiệp vụ nổi bật riêng. FE hiển thị nhãn "Kiểm soát viên".
 
 > ⚠️ **YÊU CẦU BE ĐỊNH NGHĨA — 2 loại tài khoản & phân quyền menu (2026-07-21):**
 > Hệ thống cần phân biệt **2 loại tài khoản**:
@@ -180,8 +180,8 @@
 - Sau khi trình, quy trình chạy lại như luồng chuẩn.
 
 ### 7.5 API kiểm tra quyền duyệt
-- Có API kiểm tra user đăng nhập có quyền duyệt hay không theo cấu hình giấy ra vào hiện hành (`GET /api/leave-requests/approval-capability`, FE hiện chưa gọi).
-- Dùng cho FE quyết định hiển thị nút nghiệp vụ phù hợp.
+- Có API kiểm tra user đăng nhập có quyền duyệt hay không theo cấu hình giấy ra vào hiện hành (`GET /api/leave-requests/approval-capability?leaveRequestId=`).
+- FE (từ 2026-12-10) gọi API này cho từng giấy trong tab "Chờ tôi duyệt" (lần lượt, không song song): nếu `canApprove = false` thì ẩn nút "Duyệt", làm nổi "Trình tiếp" và hiện lý do (vượt hạn mức `requestedDays/maxApprovalDays` ngày hoặc thuộc thẩm quyền cấp trên). Nếu gọi lỗi thì vẫn hiện đủ nút; BE vẫn chặn khi duyệt vượt quyền.
 
 ## 8. Nghiệp vụ quét QR
 ### 8.1 Input quét

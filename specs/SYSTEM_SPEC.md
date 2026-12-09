@@ -650,7 +650,8 @@ const BASE_API = process.env.NEXT_PUBLIC_BASE_API;
 ### Error Handling
 
 - All API calls wrapped in try-catch
-- Failed responses throw `Error` with backend message
+- Failed responses throw `Error` with backend message. BE errors have the shape `{ httpStatus, data: { code, description } }`; `lib/api-client.ts` `extractErrorMessage` uses `data.description` (then `description` / `message`), falling back to "Yêu cầu thất bại (mã <status>)". Before 2026-12-10 the client read `message`, so every error toasted "API request failed".
+- 401 → redirect to `/login` ("Phiên đăng nhập đã hết hạn")
 - Toast notifications for user feedback (HeroUI toast)
 - Console logging for debugging
 
@@ -849,6 +850,7 @@ Actor: Civilian at gate
 - Search input
 - User avatar
 - Display current user info
+- Role chip (first role in `user.roles[]`): `ROLE_SYSTEM_ADMIN` "Quản trị hệ thống", `ROLE_ADMIN_UNIT` "Quản lý đơn vị", `ROLE_USER` "Quân nhân", `ROLE_MODERATOR` "Kiểm soát viên"
 
 #### `Sidebar`
 
@@ -952,6 +954,8 @@ try {
   throw error; // Re-throw for calling code to handle
 }
 ```
+
+`error.message` is the BE `data.description` (see `extractErrorMessage` in `lib/api-client.ts`), e.g. "Không xác định được người xử lý tiếp theo trong luồng trình." for `MIL00039`.
 
 ### Toast Notifications (HeroUI)
 

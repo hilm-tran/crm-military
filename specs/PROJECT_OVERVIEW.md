@@ -41,7 +41,7 @@ Quản lý nhân sự quân đội, kiểm soát ra vào cổng bằng QR, và x
   - `ROLE_ADMIN_REGION` - Quản lý quân khu
   - `ROLE_ADMIN_UNIT` - Quản lý đơn vị
   - `ROLE_USER` - Người dùng thường
-  - `ROLE_MODERATOR` - Vai trò dự bị
+  - `ROLE_MODERATOR` - Vai trò dự bị (FE hiển thị "Kiểm soát viên")
 
 ### 2️⃣ Dashboard
 
